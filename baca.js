@@ -462,7 +462,7 @@ function panel(title,key,arti,def,src,body,voice,ctx){
   /* "＋ Daftar" di baris tombol bawah: di kepala panel ia membuat panel meninggi dan menutupi kalimat */
   if(arti&&Array.isArray(body))body.at(-1).insertBefore(daftarBtn(key,arti,def,src,ctx),body.at(-1).lastChild);
   sheet.replaceChildren(el('div',{class:'in'},
-    el('div',{class:'head'},el('h2',{},title),el('div',{class:'acts'},sayBtn(title,voice),arti?star(key,arti,def,src,ctx):null,
+    el('div',{class:'head'},el('div',{class:'judul'},el('h2',{},title),lang==='en'&&(src==='kamus'||src==='sendiri')?lvBadge(key):null),el('div',{class:'acts'},sayBtn(title,voice),arti?star(key,arti,def,src,ctx):null,
       el('button',{type:'button','aria-label':'Tutup',on:close},'✕'))),
     body,keep));
   sheet.hidden=false;sheet.style.bottom=document.querySelector('nav').offsetHeight+'px';

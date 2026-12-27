@@ -99,6 +99,7 @@ flowchart LR
 | 📚 | **Daftar buatan sendiri** | Misalnya *Akademik* atau *Reverse1999*. Satu kata boleh masuk beberapa daftar, dan tiap daftar bisa dilatih sendiri. |
 | 🕵️ | **Catatan pencarian** | Kata yang berulang kali dicari tetapi belum disimpan, dan kata yang tidak ada di kamus. |
 | 🌱 | **Akar kata** | Kartu akar Latin dan Yunani, termasuk istilah medis. Hanya untuk kata yang sudah dikurasi, bukan tebakan dari awalan. |
+| 🎓 | **Level CEFR** | Label A1–C2 di kata Inggris (±8.800 kata, perkiraan). Tab Daftar bisa disaring per level. |
 | 🔊 | **Pengucapan** | Memakai suara bawaan HP. |
 | 💾 | **Cadangan** | Favorit, daftar, dan progres bisa dicadangkan lalu dipulihkan. |
 
@@ -106,7 +107,7 @@ flowchart LR
 
 ## 🧠 Latihan
 
-Sumber katanya bisa dipilih: dek pilihan aplikasi, favorit, atau salah satu daftarmu.
+Sumber katanya bisa dipilih: dek pilihan aplikasi, dek acak per level CEFR (A1–C2), favorit, atau salah satu daftarmu. Favorit dan daftar bisa disaring per level.
 
 | Mode | Cara main |
 |---|---|
@@ -142,6 +143,8 @@ Anggap Katakilat sebagai **bantuan cepat**, bukan pengganti KBBI atau kamus akad
 - Sebagian padanan Indonesia terasa kaku, bernuansa Melayu, atau bukan pilihan yang paling wajar. Kalau janggal, baca definisi Inggrisnya.
 - Pada uji kecil 59 kata, arti yang tampil pertama tepat pada 46 kata (78%), naik dari 42 di versi sebelumnya. Kunci jawabannya disusun sendiri (dibantu AI), bukan dicocokkan ke KBBI, jadi anggap sebagai gambaran kasar.
 - Sekitar separuh entri Inggris belum punya arti Indonesia.
+- Level CEFR diberikan per kata dan jenis kata, bukan per arti, dan banyak kata tidak terdaftar. Tidak berlabel bukan berarti sulit.
+- Kartu dek per level mengambil arti otomatis dari kamus, jadi sebagian meleset atau tidak cocok dengan definisinya.
 - Sebagian arti ditulis AI: dek kata pilihan aplikasi, arti 70 idiom, dan seluruh kartu akar kata.
 - Frasa terpisah ditebak dari pola kalimat, jadi bisa salah kenal.
 - Arti Latin diterjemahkan otomatis lewat bahasa Inggris.
@@ -170,6 +173,7 @@ Web statis: HTML, CSS, dan JavaScript tanpa server, dengan service worker untuk 
 | `l/` | Data Prancis, Jerman, dan Latin |
 | `starts.json`, `exc.json`, `words.txt` | Indeks, bentuk tak beraturan, daftar kata untuk koreksi |
 | `dek.json` | Dek kata pilihan aplikasi |
+| `level.json`, `lv-*.json` | Label level CEFR dan kartu latihan per level |
 | `idiom.json`, `akar.json` | Arti idiom tambahan dan akar kata (disusun AI) |
 | `fonts/` | Aset font |
 | `docs/` | Gambar untuk README |
@@ -186,6 +190,8 @@ Web statis: HTML, CSS, dan JavaScript tanpa server, dengan service worker untuk 
 | [Wordnet Bahasa](https://sourceforge.net/projects/wn-msa/) (lisensi MIT) | Padanan Indonesia |
 | [Langle](https://github.com/stkhat/langle) (CC BY-SA 4.0) | Inggris–Indonesia, serta Prancis dan Jerman ke Inggris/Indonesia |
 | [Wiktionary](https://www.wiktionary.org/) lewat [Kaikki](https://kaikki.org/) | Sumber leksikografis data Langle |
+| [CEFR-J Wordlist 1.5](https://github.com/openlanguageprofiles/olp-en-cefrj), Yukio Tono, Tokyo University of Foreign Studies | Level A1–B2 |
+| [Octanove Vocabulary Profile 1.0](https://github.com/openlanguageprofiles/olp-en-cefrj) (CC BY-SA 4.0) | Level C1–C2 |
 | [simplemma](https://github.com/adbar/simplemma) | Bentuk kata Prancis dan Jerman |
 | [WORDS](https://github.com/mk270/whitakers-words), William A. Whitaker | Kamus Latin |
 

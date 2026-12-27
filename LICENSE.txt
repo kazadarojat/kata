@@ -39,3 +39,10 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 ---
 
 Kamus Inggris-Indonesia (bagian dari berkas d/): paket @langle/en-id (https://github.com/stkhat/langle). Sumber: Wiktionary (lewat kaikki.org/wiktextract), Wordnet Bahasa, dan arti tulisan AI dari proyek Langle. Lisensi: Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Data di sini diubah: dipilih, dipotong, dan digabung. Turunan data ini berlisensi sama.
+
+---
+
+Level CEFR (level.json, lv-*.json). Sumber: https://github.com/openlanguageprofiles/olp-en-cefrj
+A1-B2: The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from http://www.cefr-j.org/download.html on 1/20/2020. Boleh dipakai gratis untuk riset dan komersial dengan sitasi; hak cipta Tono Laboratory, TUFS.
+C1-C2: Octanove Vocabulary Profile C1/C2 (ver 1.0), Octanove Labs, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Turunan data ini berlisensi sama.
+Diubah: dipilih, digabung per kata, dan diberi arti dari kamus aplikasi ini.

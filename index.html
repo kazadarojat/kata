@@ -90,6 +90,10 @@ h2{font:700 21px/1.3 'Lexend',sans-serif}
 .seg{display:flex;border:2px solid var(--ink);margin-bottom:10px}
 .seg button{flex:1;border:0;border-left:2px solid var(--ink);padding:9px 5px;font-size:13px}.seg button:first-child{border-left:0}
 .seg button[aria-pressed=true]{background:var(--blue)}
+.lv{display:inline-block;font:700 11px 'Outfit',sans-serif;border:1.5px solid var(--ink);background:var(--mint);color:var(--ink);padding:0 6px;margin-right:6px;vertical-align:middle;white-space:nowrap}.lv[hidden]{display:none}
+.judul{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.quick .judul{flex-direction:column;align-items:flex-start;gap:1px}
+#koleksi>.wide{margin:0 0 12px}
+.saring{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.saring button{font-size:13px;padding:6px 9px}.saring button[aria-pressed=true]{background:var(--blue)}
 .mode{display:block;width:100%;text-align:left;margin:12px 0;padding:13px 14px;box-shadow:4px 4px 0 var(--ink)}
 .mode b{display:block;font:700 19px 'Lexend',sans-serif}.mode span{font-weight:400;font-size:13px}
 .mode.m1{background:var(--mint)}.mode.m2{background:var(--yellow)}.mode.m3{background:var(--blue)}.mode.m4{background:var(--lilac)}
@@ -223,6 +227,7 @@ body{overflow-x:hidden}
   <main id="latp" hidden></main>
   <footer>
     <p>Data Inggris: WordNet 3.0 (Princeton), Wordnet Bahasa (lisensi MIT), dan kamus Inggris-Indonesia Langle (CC BY-SA 4.0; sebagian ditulis AI). Padanan Indonesia bisa keliru. Kalau ragu, cek KBBI.</p>
+    <p>Level CEFR (perkiraan, hanya kata Inggris): A1–B2 dari The CEFR-J Wordlist Version 1.5, disusun Yukio Tono, Tokyo University of Foreign Studies (cefr-j.org, diambil 20/1/2020); C1–C2 dari Octanove Vocabulary Profile 1.0 oleh Octanove Labs (CC BY-SA 4.0).</p>
     <p>Prancis dan Jerman: Wiktionary lewat proyek Langle (CC BY-SA 4.0); sebagian arti ditulis AI. Bentuk kata: simplemma. Latin: WORDS karya William Whitaker. Arti Latin diterjemahkan otomatis lewat Inggris.</p>
     <details><summary>Lisensi data</summary><pre>Kamus Inggris-Indonesia (bagian dari berkas d/): paket @langle/en-id, lisensi CC BY-SA 4.0 (Wiktionary, Wordnet Bahasa, dan arti tulisan AI dari proyek Langle). Diubah: dipilih, dipotong, dan digabung. Turunan data ini berlisensi sama.
 
@@ -286,7 +291,7 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 </nav>
 <script>
 const $=i=>document.getElementById(i);
-const CACHE='katakilat-bd0c9923';
+const CACHE='katakilat-4e917470';
 const KB='https://kbbi.kemendikdasmen.go.id/entri/';
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==='on')e.onclick=v;else if(k==='class')e.className=v;else e.setAttribute(k,v)}for(const c of kids.flat(Infinity)){if(c!==null&&c!==undefined&&c!==false)e.append(c)}return e}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -405,7 +410,7 @@ function senseEl(s){const[pos,def,ex,syn,ant,ids,idd]=s;return el('div',{class:'
   ant.length?el('p',{class:'sub'},'Lawan kata: ',ant.map(w=>el('button',{class:'link',type:'button',on:()=>lookup(w)},w))):null)}
 function entryEls(e){const[w,,all,extra]=e,q=quickOf(e),first=defOf(e),s=all.filter(x=>x[1]);
   const head=el('div',{class:'card quick'},
-    el('div',{class:'head'},el('h1',{},w),el('div',{class:'acts'},Baca.sayBtn(w),star(w,q.join(', '),first,'kamus'),daftarBtn(w,q.join(', '),first,'kamus'))),
+    el('div',{class:'head'},el('div',{class:'judul'},el('h1',{},w),lvBadge(w)),el('div',{class:'acts'},Baca.sayBtn(w),star(w,q.join(', '),first,'kamus'),daftarBtn(w,q.join(', '),first,'kamus'))),
     q.length?[el('div',{class:'lab'},'Arti cepat (ketuk untuk cek KBBI)'),el('div',{class:'words'},q.map(kb))]:el('p',{class:'lab'},'Belum ada padanan Indonesia. Definisi Inggrisnya:'),
     first?el('p',{class:'sub'},first):null);
   const enid=extra?el('div',{class:'card'},el('div',{class:'lab'},'Arti menurut jenis kata'),extra.map(([p,t,hint])=>el('p',{class:'sub idn'},el('span',{class:'pos '+p},p),el('b',{},t),hint?el('small',{},' · '+hint):null))):null;
@@ -544,6 +549,26 @@ $('clr').onclick=()=>{seq++;Baca.close();$('q').value='';$('clr').hidden=true;$(
 let hist=store.get('katakilat.hist',[]);
 function remember(w){hist=[w,...hist.filter(x=>x!==w)].slice(0,12);store.set('katakilat.hist',hist);drawHist()}
 function drawHist(){$('hist').replaceChildren(...(hist.length?[el('div',{class:'lab'},'Terakhir dicari'),el('div',{class:'words'},hist.map(chip))]:[]))}
+
+/* ---------- level CEFR: perkiraan per kata, hanya Inggris ---------- */
+let LV={},lvP;
+const muatLevel=()=>lvP||=json('level.json').then(m=>{LV=m;document.querySelectorAll('[data-lv]').forEach(isiLevel);draw()}).catch(()=>{lvP=null});
+const lvRec=w=>Object.prototype.hasOwnProperty.call(LV,w)?LV[w]:null;
+/* level terendah dari semua jenis katanya */
+const lvOf=w=>{const r=lvRec(w);return!r?'':typeof r==='string'?r:Object.values(r).sort()[0]};
+function isiLevel(b){const r=lvRec(b.dataset.lv);b.hidden=!r;if(r){b.textContent=typeof r==='string'?r:Object.entries(r).sort((a,b)=>a[1].localeCompare(b[1])).map(([p,l])=>l+' '+p).join(' · ');b.title='Perkiraan level CEFR'}}
+function lvBadge(w){const b=el('span',{class:'lv','data-lv':w});isiLevel(b);muatLevel();return b}
+/* saringan level, dipakai tab Daftar dan Latihan */
+const KELOMPOK=[['','Semua'],['A','A1–A2'],['B','B1–B2'],['C','C1–C2'],['-','Tanpa level']];
+let saring=store.get('katakilat.saring','');
+if(!KELOMPOK.some(k=>k[0]===saring))saring='';
+const lvSimpanan=f=>['fr','de','la'].includes(f.src)||f.w.includes(' · ')?'':lvOf(f.w);
+const cocokLevel=f=>{if(!saring)return true;const l=lvSimpanan(f);return saring==='-'?!l:l.startsWith(saring)};
+const namaSaring=()=>KELOMPOK.find(k=>k[0]===saring)[1];
+function barisSaring(semua,ganti){
+  return el('div',{class:'saring',role:'group','aria-label':'Saring level CEFR'},KELOMPOK.map(([k,label])=>{
+    const n=semua.filter(f=>{const l=lvSimpanan(f);return!k||(k==='-'?!l:l.startsWith(k))}).length;
+    return el('button',{type:'button','aria-pressed':String(saring===k),on:()=>{saring=k;store.set('katakilat.saring',k);ganti()}},label+' ('+n+')')}))}
 
 /* ---------- simpanan: favorit dan daftar buatan sendiri ---------- */
 /* favs memuat semua kata tersimpan. d = daftar yang memuatnya; s:0 = hanya di daftar, bukan favorit */
@@ -684,7 +709,6 @@ function drawKoleksi(){
     kids.push(form);
   }else if(v!=='fav'){
     kids.push(el('div',{class:'duo'},
-      el('button',{type:'button',class:'yes',on:()=>window.latihanSumber?.(v)},'Latih daftar ini'),
       el('button',{type:'button',on:()=>{formDaftar='ganti';draw()}},'Ganti nama'),
       el('button',{type:'button',on:()=>{
         if(hapusDaftar.ask!==v){
@@ -693,6 +717,12 @@ function drawKoleksi(){
           return toast('Ketuk sekali lagi untuk menghapus daftar ini'+(n?' beserta '+n+' kata yang hanya ada di sini':'')+'.')}
         hapusDaftar.ask=null;const pindah=hapusDaftar(v);
         toast('Daftar dihapus.'+(pindah?' '+pindah+' catatanmu dipindah ke Favorit.':''));buka('fav')}},'Hapus daftar')));
+  }
+  const isi=isiKoleksi(v);
+  if(isi.length){
+    kids.push(barisSaring(isi,draw));
+    const n=isi.filter(cocokLevel).length;
+    if(!formDaftar&&n&&(v!=='fav'||saring))kids.push(el('button',{type:'button',class:'wide yes',on:()=>window.latihanSumber?.(v)},saring?'Latih '+n+' kata ('+namaSaring()+')':'Latih daftar ini'));
   }
   box.replaceChildren(...kids);
   if(formDaftar)box.querySelector('input').focus();
@@ -703,9 +733,9 @@ function draw(){
   $('favstat').textContent='Tersimpan di HP ini saja. Cadangkan sesekali supaya tidak hilang.';
   drawKoleksi();
   const v=dibuka(),semua=isiKoleksi(v),f=$('ff').value.toLowerCase();
-  const l=semua.sort((a,b)=>b.t-a.t).filter(x=>(x.w+' '+x.arti+' '+(x.k||'')).toLowerCase().includes(f));
+  const l=semua.sort((a,b)=>b.t-a.t).filter(cocokLevel).filter(x=>(x.w+' '+x.arti+' '+(x.k||'')).toLowerCase().includes(f));
   $('favlist').replaceChildren(...(l.length?l.map(x=>el('div',{class:'fav'},
-    el('button',{class:'open',type:'button',on:()=>lookup(x.w,{diam:true})},el('b',{},x.w),(x.arti||x.def)+(x.src==='sendiri'?' (catatanmu)':''),x.k?el('small',{class:'ctx'},'“'+x.k+'”'):null),
+    el('button',{class:'open',type:'button',on:()=>lookup(x.w,{diam:true})},el('b',{},x.w),['fr','de','la'].includes(x.src)||x.w.includes(' · ')?null:lvBadge(x.w),(x.arti||x.def)+(x.src==='sendiri'?' (catatanmu)':''),x.k?el('small',{class:'ctx'},'“'+x.k+'”'):null),
     el('button',{class:'kbtn',type:'button','aria-label':'Kalimat contoh untuk '+x.w,on:e=>editKalimat(x,e.currentTarget.parentNode)},'“ ”'),
     el('button',{class:'kbtn',type:'button','aria-label':'Atur daftar untuk '+x.w,on:()=>pilih(x)},'＋'),
     el('button',{class:'del',type:'button','aria-label':(v==='fav'?'Hapus ':'Keluarkan dari daftar: ')+x.w,on:()=>v==='fav'?toggle(x):keluarkan(x.w,v)},'×')))
@@ -751,7 +781,7 @@ let cur=1;
 function tab(n){cur=n;if(n!==1)konteks=null;if(typeof Baca!=='undefined')Baca.close();$('pilih')?.remove();$('cari').hidden=n!==1;$('favp').hidden=n!==2;$('latp').hidden=n!==3;document.querySelector('footer').hidden=n===3;$('t3').setAttribute('aria-selected',n===3);$('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2)}
 $('t1').onclick=()=>{if(cur===1){$('q').focus()}else tab(1)};
 $('t2').onclick=()=>{tab(2);draw()};
-drawHist();draw();
+drawHist();draw();muatLevel();
 starts().catch(()=>{});exc().catch(()=>{});setTimeout(()=>vocab().catch(()=>{}),800);
 /* ---------- cadangan favorit dan progres ---------- */
 $('exp').onclick=()=>{const j=cadangan();if(!favs.size&&!lists.size&&!j.latih)return toast('Belum ada yang bisa dicadangkan.');const a=el('a',{download:'katakilat-favorit.json',href:URL.createObjectURL(new Blob([JSON.stringify(j)],{type:'application/json'}))});document.body.append(a);a.click();a.remove()};
