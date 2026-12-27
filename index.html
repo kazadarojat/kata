@@ -65,10 +65,18 @@ a.kb::after{content:' ↗';font-size:12px;color:var(--mut)}
 .ai{background:#F0EDFF}
 .big{width:100%;background:var(--lilac);padding:13px;margin-top:10px}
 .note{color:var(--mut);font-size:13px;margin:8px 0}
-.fav{display:flex;gap:10px;align-items:stretch;background:var(--card);border:2px solid var(--ink);margin:8px 0}
+.fav{display:flex;gap:0;align-items:stretch;background:var(--card);border:2px solid var(--ink);margin:8px 0}
 .fav .open{flex:1;min-width:0;border:0;text-align:left;font-weight:400;padding:10px 12px}
 .fav .open b{display:block;font:600 17px 'Lexend',sans-serif;overflow-wrap:anywhere}
 .fav .del{border-width:0 0 0 2px;background:#FFE0EA}
+.fav .kbtn{border-width:0 0 0 2px;background:#E3F0FF;padding:0 10px;font:800 18px 'Outfit',sans-serif}
+.ctx{display:block;font:italic 400 14px/1.5 'Plus Jakarta Sans',sans-serif;margin-top:4px;overflow-wrap:anywhere}
+.idn{margin-top:8px}.idn small{color:var(--mut)}
+.tag{display:inline-block;font:600 11px 'Outfit',sans-serif;border:1.5px solid var(--ink);background:#fff;padding:0 6px;margin-left:6px;vertical-align:middle}
+.mode.m0{background:var(--pink)}.mode.m5{background:#FFD8B8}.mode.m6{background:#E2F99A}
+.blanks{font:700 20px/1.7 'Lexend',sans-serif;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+.filter.answer.good{background:#D8F8E8}.filter.answer.bad{background:#FFE0EA}
+.ask .ctx{font-size:17px;margin-bottom:6px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;border-top:2px solid var(--ink);background:#fff}
 nav button{flex:1;border:0;padding:15px;font-size:15px}
 nav button[aria-selected=true]{background:var(--blue)}
@@ -199,9 +207,11 @@ body{overflow-x:hidden}
   </main>
   <main id="latp" hidden></main>
   <footer>
-    <p>Data: WordNet 3.0 (Princeton) dan Wordnet Bahasa (lisensi MIT). Padanan Indonesia dibuat semi-otomatis, jadi bisa keliru. Kalau ragu, cek KBBI.</p>
+    <p>Data Inggris: WordNet 3.0 (Princeton), Wordnet Bahasa (lisensi MIT), dan kamus Inggris-Indonesia Langle (CC BY-SA 4.0; sebagian ditulis AI). Padanan Indonesia bisa keliru. Kalau ragu, cek KBBI.</p>
     <p>Prancis dan Jerman: Wiktionary lewat proyek Langle (CC BY-SA 4.0); sebagian arti ditulis AI. Bentuk kata: simplemma. Latin: WORDS karya William Whitaker. Arti Latin diterjemahkan otomatis lewat Inggris.</p>
-    <details><summary>Lisensi data</summary><pre>Kamus Prancis dan Jerman (berkas l/fr, l/de): dari paket @langle/fr-en, fr-id, de-en, de-id.
+    <details><summary>Lisensi data</summary><pre>Kamus Inggris-Indonesia (bagian dari berkas d/): paket @langle/en-id, lisensi CC BY-SA 4.0 (Wiktionary, Wordnet Bahasa, dan arti tulisan AI dari proyek Langle). Diubah: dipilih, dipotong, dan digabung. Turunan data ini berlisensi sama.
+
+Kamus Prancis dan Jerman (berkas l/fr, l/de): dari paket @langle/fr-en, fr-id, de-en, de-id.
 Sumber: Wiktionary (kontributor Wiktionary, lewat kaikki.org/wiktextract) dan arti tulisan AI dari proyek Langle (https://github.com/stkhat/langle).
 Lisensi: Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 Data di sini diubah: dipilih, digabung, dipotong, dan sebagian diberi padanan Indonesia lewat bahasa Inggris. Turunan data ini berlisensi sama.
@@ -261,7 +271,7 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 </nav>
 <script>
 const $=i=>document.getElementById(i);
-const CACHE='katakilat-f4e8e2c8';
+const CACHE='katakilat-909b570a';
 const KB='https://kbbi.kemendikdasmen.go.id/entri/';
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==='on')e.onclick=v;else if(k==='class')e.className=v;else e.setAttribute(k,v)}for(const c of kids.flat(Infinity)){if(c!==null&&c!==undefined&&c!==false)e.append(c)}return e}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -349,14 +359,23 @@ const norm=s=>s.normalize('NFC').toLowerCase().replace(/[’‘]/g,"'").replace(
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ß/g,'ss');
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,3500)}
 
-/* arti cepat: arti pertama, dilengkapi arti berikutnya bila kurang */
-function quickOf(e){const s=e[2],out=[];const add=(l,n)=>{for(const x of l.slice(0,n))if(!out.includes(x)&&out.length<4)out.push(x)};add(s[0][5],3);if(out.length<3&&s[1])add(s[1][5],2);for(const p of['n','v','adj','adv'])if(p!==s[0][0]){const f=s.find(x=>x[0]===p&&x[5].length);if(f)add(f[5],1)}return out}
+/* arti cepat: kamus Inggris-Indonesia (e[3]) didahulukan karena lebih rapi, Wordnet Bahasa melengkapi */
+const terms=t=>String(t).split(/[,;](?![^(]*\))/).map(x=>x.trim()).filter(x=>x&&!/[()]/.test(x));
+function quickOf(e){const s=e[2],d=e[3]||[],out=[];
+  const add=(l,n)=>{let k=0;for(const x of l){if(k>=n||out.length>=4)break;if(!out.includes(x)){out.push(x);k++}}};
+  if(d.length){add(terms(d[0][1]),2);const other=d.find(r=>r[0]!==d[0][0]);if(other)add(terms(other[1]),1);if(d[1])add(terms(d[1][1]),1)}
+  if(out.length){if(out.length<2)add(s.slice(0,2).flatMap(x=>x[5]),1);return out}
+  add(s[0][5],3);if(out.length<3&&s[1])add(s[1][5],2);for(const p of['n','v','adj','adv'])if(p!==s[0][0]){const f=s.find(x=>x[0]===p&&x[5].length);if(f)add(f[5],1)}return out}
+/* definisi Inggris pertama yang ada (kata dari kamus kedua saja tidak punya definisi) */
+const defOf=e=>e[2].find(x=>x[1])?.[1]||'';
 
 /* ---------- tampilan hasil ---------- */
 let seq=0;
 const kb=w=>el('a',{class:'kb',href:KB+encodeURIComponent(w),target:'_blank',rel:'noopener',title:'Buka '+w+' di KBBI'},w);
 const chip=w=>el('button',{class:'chip',type:'button',on:()=>lookup(w)},w);
-function star(word,arti,def,src){const b=el('button',{class:'star',type:'button','data-w':word,'aria-label':'Favoritkan '+word},'☆');b.onclick=()=>toggle({w:word,arti,def,src});paint(b);return b}
+/* kalimat asal kata yang sedang dibuka dari Baca kalimat: {k: kalimat, f: bentuk yang muncul di situ} */
+let konteks=null;
+function star(word,arti,def,src,ctx=konteks){const b=el('button',{class:'star',type:'button','data-w':word,'aria-label':'Favoritkan '+word},'☆');b.onclick=()=>toggle({w:word,arti,def,src,...ctx});paint(b);return b}
 function paint(b){const on=favs.has(b.dataset.w);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',on)}
 function senseEl(s){const[pos,def,ex,syn,ant,ids,idd]=s;return el('div',{class:'sense'},
   el('p',{},el('span',{class:'pos '+pos},pos),def),
@@ -365,15 +384,16 @@ function senseEl(s){const[pos,def,ex,syn,ant,ids,idd]=s;return el('div',{class:'
   ids.length?el('p',{class:'sub'},'Padanan: ',ids.map((w,i)=>[i?', ':'',el('a',{href:KB+encodeURIComponent(w),target:'_blank',rel:'noopener'},w)])):null,
   syn.length?el('p',{class:'sub'},'Sinonim: ',syn.map(w=>el('button',{class:'link',type:'button',on:()=>lookup(w)},w))):null,
   ant.length?el('p',{class:'sub'},'Lawan kata: ',ant.map(w=>el('button',{class:'link',type:'button',on:()=>lookup(w)},w))):null)}
-function entryEls(e){const[w,,s]=e,q=quickOf(e);
+function entryEls(e){const[w,,all,extra]=e,q=quickOf(e),first=defOf(e),s=all.filter(x=>x[1]);
   const head=el('div',{class:'card quick'},
-    el('div',{class:'head'},el('h1',{},w),el('div',{class:'acts'},Baca.sayBtn(w),star(w,q.join(', '),s[0][1],'kamus'))),
+    el('div',{class:'head'},el('h1',{},w),el('div',{class:'acts'},Baca.sayBtn(w),star(w,q.join(', '),first,'kamus'))),
     q.length?[el('div',{class:'lab'},'Arti cepat (ketuk untuk cek KBBI)'),el('div',{class:'words'},q.map(kb))]:el('p',{class:'lab'},'Belum ada padanan Indonesia. Definisi Inggrisnya:'),
-    el('p',{class:'sub'},s[0][1]));
+    first?el('p',{class:'sub'},first):null);
+  const enid=extra?el('div',{class:'card'},el('div',{class:'lab'},'Arti menurut jenis kata'),extra.map(([p,t,hint])=>el('p',{class:'sub idn'},el('span',{class:'pos '+p},p),el('b',{},t),hint?el('small',{},' · '+hint):null))):null;
   const syn=[...new Set(s.slice(0,4).flatMap(x=>x[3]))].slice(0,10);
   const list=el('div',{class:'card'},el('div',{class:'lab'},'Definisi'),s.slice(0,3).map(senseEl));
   if(s.length>3){const more=el('button',{type:'button'},'Tampilkan '+(s.length-3)+' arti lagi');more.onclick=()=>{more.replaceWith(...s.slice(3).map(senseEl))};list.append(more)}
-  return[head,syn.length?el('div',{class:'card'},el('div',{class:'lab'},'Sinonim'),el('div',{class:'words'},syn.map(chip))):null,list]}
+  return[head,enid,syn.length?el('div',{class:'card'},el('div',{class:'lab'},'Sinonim'),el('div',{class:'words'},syn.map(chip))):null,s.length?list:null]}
 
 /* ---------- cari ---------- */
 const LANG={Prancis:'fr',Jerman:'de',Latin:'la'};
@@ -384,7 +404,7 @@ async function lookup(raw,opt={}){
   if(tag){raw=tag[1];opt={...opt,lang:LANG[tag[2]]}}
   const w=norm(raw);if(!w)return;
   if(w.split(' ').length>4)return Baca.show(raw);
-  const my=++seq;tab(1);$('q').value=w;$('clr').hidden=false;$('sug').hidden=true;$('start').hidden=true;$('q').blur();scrollTo(0,0);
+  const my=++seq;tab(1);konteks=opt.ctx||null;$('q').value=w;$('clr').hidden=false;$('sug').hidden=true;$('start').hidden=true;$('q').blur();scrollTo(0,0);
   $('out').replaceChildren(el('p',{class:'note'},'Mencari…'));
   try{
     const plain=fold(w),otherP=Bahasa.search(w),direct=await find(w);
@@ -485,7 +505,16 @@ function drawHist(){$('hist').replaceChildren(...(hist.length?[el('div',{class:'
 const favs=new Map(store.get('katakilat.fav',[]).map(f=>[f.w,f]));
 function saveLocal(){store.set('katakilat.fav',[...favs.values()])}
 function commit(){saveLocal();draw()}
-function put(f){const item={w:f.w.slice(0,500),arti:String(f.arti||'').slice(0,800),def:String(f.def||'').slice(0,800),src:f.src,t:Date.now()};favs.set(f.w,item);commit(f.w,item)}
+function put(f){const item={w:f.w.slice(0,500),arti:String(f.arti||'').slice(0,800),def:String(f.def||'').slice(0,800),src:f.src,t:Date.now()};
+  const k=String(f.k||'').trim().slice(0,320);if(k){item.k=k;if(f.f)item.f=String(f.f).slice(0,80)}
+  favs.set(f.w,item);commit(f.w,item)}
+/* tambah atau ubah kalimat contoh sebuah favorit */
+function editKalimat(x,row){
+  if(row.nextElementSibling?.classList.contains('kedit'))return row.nextElementSibling.remove();
+  const t=el('textarea',{class:'filter',rows:'3',maxlength:'320',placeholder:'Kalimat tempat kamu menemukan "'+x.w+'"','aria-label':'Kalimat contoh'});t.value=x.k||'';
+  const box=el('div',{class:'card kedit'},t,el('button',{type:'button',class:'wide',on:()=>{put({...x,k:t.value,f:x.f});toast(t.value.trim()?'Kalimat disimpan.':'Kalimat dihapus.')}},'Simpan kalimat'));
+  row.after(box);t.focus();
+}
 function toggle(f){
   const old=favs.get(f.w);
   if(!old)return put(f);
@@ -497,14 +526,15 @@ function draw(){
   document.querySelectorAll('.star').forEach(paint);
   $('favstat').textContent='Tersimpan di HP ini saja. Cadangkan sesekali supaya tidak hilang.';
   const f=$('ff').value.toLowerCase();
-  const l=[...favs.values()].sort((a,b)=>b.t-a.t).filter(x=>(x.w+' '+x.arti).toLowerCase().includes(f));
+  const l=[...favs.values()].sort((a,b)=>b.t-a.t).filter(x=>(x.w+' '+x.arti+' '+(x.k||'')).toLowerCase().includes(f));
   $('favlist').replaceChildren(...(l.length?l.map(x=>el('div',{class:'fav'},
-    el('button',{class:'open',type:'button',on:()=>lookup(x.w)},el('b',{},x.w),(x.arti||x.def)+(x.src==='sendiri'?' (catatanmu)':'')),
+    el('button',{class:'open',type:'button',on:()=>lookup(x.w)},el('b',{},x.w),(x.arti||x.def)+(x.src==='sendiri'?' (catatanmu)':''),x.k?el('small',{class:'ctx'},'“'+x.k+'”'):null),
+    el('button',{class:'kbtn',type:'button','aria-label':'Kalimat contoh untuk '+x.w,on:e=>editKalimat(x,e.currentTarget.parentNode)},'“ ”'),
     el('button',{class:'del',type:'button','aria-label':'Hapus '+x.w,on:()=>toggle(x)},'×'))):[el('p',{class:'note'},favs.size?'Tidak ada yang cocok.':'Belum ada favorit. Ketuk ☆ di hasil pencarian.')]))}
 $('ff').addEventListener('input',draw);
 /* ---------- tab ---------- */
 let cur=1;
-function tab(n){cur=n;if(typeof Baca!=='undefined')Baca.close();$('cari').hidden=n!==1;$('favp').hidden=n!==2;$('latp').hidden=n!==3;document.querySelector('footer').hidden=n===3;$('t3').setAttribute('aria-selected',n===3);$('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2)}
+function tab(n){cur=n;if(n!==1)konteks=null;if(typeof Baca!=='undefined')Baca.close();$('cari').hidden=n!==1;$('favp').hidden=n!==2;$('latp').hidden=n!==3;document.querySelector('footer').hidden=n===3;$('t3').setAttribute('aria-selected',n===3);$('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2)}
 $('t1').onclick=()=>{if(cur===1){$('q').focus()}else tab(1)};
 $('t2').onclick=()=>{tab(2);draw()};
 drawHist();draw();
@@ -512,7 +542,7 @@ starts().catch(()=>{});exc().catch(()=>{});setTimeout(()=>vocab().catch(()=>{}),
 /* ---------- cadangan favorit dan progres ---------- */
 $('exp').onclick=()=>{const latih=store.get('katakilat.latih',null);if(!favs.size&&!latih)return toast('Belum ada yang bisa dicadangkan.');const a=el('a',{download:'katakilat-favorit.json',href:URL.createObjectURL(new Blob([JSON.stringify({v:2,fav:[...favs.values()],latih})],{type:'application/json'}))});document.body.append(a);a.click();a.remove()};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async()=>{try{const j=JSON.parse(await $('file').files[0].text()),l=Array.isArray(j)?j:j?.fav;if(!Array.isArray(l))throw 0;window.latihanMuat?.(j.latih);let n=0;for(const x of l)if(x&&typeof x.w==='string'){favs.set(x.w,{w:x.w,arti:String(x.arti||''),def:String(x.def||''),src:String(x.src||'kamus'),t:Number(x.t)||Date.now()});n++}saveLocal();draw();toast(n+' kata dipulihkan.')}catch{toast('Berkas cadangan tidak terbaca.')}$('file').value=''};
+$('file').onchange=async()=>{try{const j=JSON.parse(await $('file').files[0].text()),l=Array.isArray(j)?j:j?.fav;if(!Array.isArray(l))throw 0;window.latihanMuat?.(j.latih);let n=0;for(const x of l)if(x&&typeof x.w==='string'){favs.set(x.w,{w:x.w,arti:String(x.arti||''),def:String(x.def||''),src:String(x.src||'kamus'),t:Number(x.t)||Date.now(),...(x.k?{k:String(x.k).slice(0,320),f:String(x.f||'').slice(0,80)}:{})});n++}saveLocal();draw();toast(n+' kata dipulihkan.')}catch{toast('Berkas cadangan tidak terbaca.')}$('file').value=''};
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(a&&!navigator.onLine){e.preventDefault();toast('KBBI dan Wiktionary butuh internet.')}});
 
 /* ---------- unduh untuk offline ---------- */

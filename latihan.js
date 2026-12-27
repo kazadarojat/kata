@@ -1,7 +1,8 @@
 /* ---------- Latihan: flashcard dan game ---------- */
 (()=>{
 const box=$('latp');
-const STEP=[0,1,3,7,14];                       /* jeda ulang (hari) per tingkat hafalan */
+/* jeda ulang (hari) per tingkat hafalan. Tingkat 1-2 cukup dengan mengenali; 3 ke atas harus diketik sendiri */
+const STEP=[0,1,3,7,14,30,60,120],KNOWN=3;
 const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
 const saved=store.get('katakilat.latih',{});
 const data={w:{},best:{},streak:{d:0,n:0},src:'app',lv:1,dir:0,...saved};
@@ -10,7 +11,24 @@ const save=()=>store.set('katakilat.latih',data);
 /* ---------- kumpulan kata ---------- */
 let dekP,deck=[];
 const loadDeck=()=>dekP||=json('dek.json').then(l=>deck=l.map(([w,lv,pos,arti,def,g])=>({w,lv,pos,arti,def,g,src:'claude'}))).catch(e=>{dekP=null;throw e});
-const favCards=()=>[...favs.values()].map(f=>({w:f.w,arti:f.arti||f.def,def:f.def||'',pos:'',src:f.src})).filter(c=>c.arti);
+const favCards=()=>[...favs.values()].map(f=>({w:f.w,arti:f.arti||f.def,def:f.def||'',pos:'',src:f.src,k:f.k||'',f:f.f||'',t:f.t||0})).filter(c=>c.arti);
+/* favorit bahasa lain ditulis "kata · Bahasa" */
+const CODE={Prancis:'fr',Jerman:'de',Latin:'la'};
+const split=w=>{const m=String(w).match(/^(.*) · (Prancis|Jerman|Latin)$/);return m?{base:m[1],lang:m[2]}:{base:String(w),lang:''}};
+const base=c=>split(c.w).base;
+const tag=c=>{const l=split(c.w).lang;return l?el('span',{class:'tag'},l):null};
+const esc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* kalimat asal dengan katanya dikosongkan; null kalau katanya tidak ada di kalimat itu */
+function cloze(c){
+  if(!c.k)return null;
+  let t=c.k;
+  for(const w of[c.f,base(c)].filter(Boolean).sort((a,b)=>b.length-a.length))
+    t=t.replace(new RegExp('(^|[^\\p{L}\\p{M}])'+esc(w)+'(?![\\p{L}\\p{M}])','giu'),'$1_____');
+  return t===c.k?null:t;
+}
+/* cukup pendek untuk diketik (bukan kalimat) */
+const typable=c=>{const w=base(c);return w.length<=24&&w.split(' ').length<=3};
+const plain=t=>fold(String(t).toLowerCase().replace(/[’‘]/g,"'").replace(/[-\s]+/g,' ').trim());
 const pool=()=>data.src==='fav'?favCards():deck.filter(c=>c.lv===data.lv);
 
 const rnd=n=>Math.random()*n|0;
@@ -24,9 +42,11 @@ function pick(list,n){
   const first=rev.slice(0,Math.ceil(n*.7));
   return shuffle([...first,...neu,...rev.slice(first.length),...rest].slice(0,n));
 }
-function mark(c,ok){
-  const p=data.w[c.w],next=!ok?0:!p||p[0]===0?1:due(c)?Math.min(4,p[0]+1):p[0];
-  if(!ok||!p||next!==p[0])data.w[c.w]=[next,today()];
+/* typed: dijawab dengan mengetik. Tanpa itu tingkat berhenti di 2 */
+function mark(c,ok,typed){
+  const p=data.w[c.w],cap=typed?STEP.length-1:KNOWN-1;
+  const next=!ok?0:!p||p[0]===0?1:due(c)?Math.max(p[0],Math.min(cap,p[0]+1)):p[0];
+  if(!ok||!p||next!==p[0]||due(c))data.w[c.w]=[next,today()];
   save();
 }
 
@@ -34,7 +54,7 @@ function mark(c,ok){
 const STOP=new Set('yang dan atau tidak sangat dengan dari untuk sesuatu penuh tanpa orang seseorang secara hal kata rasa sikap keadaan'.split(' '));
 const toks=c=>(String(c.arti).toLowerCase().match(/[a-z]{4,}/g)||[]).filter(t=>!STOP.has(t));
 const clash=(a,b)=>{const t=new Set(toks(a));return toks(b).some(x=>t.has(x))||!!a.g?.some(x=>b.g?.includes(x))};
-const hide=(text,w)=>text.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'___');
+const hide=(text,w)=>text.replace(new RegExp(esc(w),'gi'),'___');
 
 /* ---------- kerangka ---------- */
 let token=0,clock=0,playing=false;
@@ -64,11 +84,12 @@ async function home(){
   const levels=Object.values(data.w),fav=favCards(),list=pool();
   const set=(k,v)=>{data[k]=v;save();home()};
   const streak=data.streak.d>=today()-1?data.streak.n:0;
-  const short=list.filter(c=>/^[a-z]{3,12}$/.test(c.w));
+  const short=list.filter(spellable),typed=list.filter(typable),rumpang=fav.filter(c=>typable(c)&&cloze(c)),dueList=dueToday();
   const mode=(cls,title,desc,need,run)=>{const b=el('button',{type:'button',class:'mode '+cls,on:run},el('b',{},title),el('span',{},desc));b.disabled=!need;return b};
   show(
-    el('div',{class:'stats'},stat(levels.filter(p=>p[0]>=3).length,'kata hafal'),stat(levels.filter(p=>p[0]<3).length,'sedang dipelajari'),stat(streak,'hari beruntun')),
-    el('p',{class:'note'},'Kata dihitung hafal setelah 3 kali benar dengan jeda beberapa hari.'),
+    el('div',{class:'stats'},stat(levels.filter(p=>p[0]>=KNOWN).length,'kata hafal'),stat(levels.filter(p=>p[0]<KNOWN).length,'sedang dipelajari'),stat(streak,'hari beruntun')),
+    el('p',{class:'note'},'Kata baru dihitung hafal kalau kamu sudah bisa mengetiknya sendiri, setelah beberapa hari.'),
+    mode('m0','Ulang hari ini ('+dueList.length+')',dueList.length?'Favoritmu dan kata yang jatuh tempo':'Tidak ada yang perlu diulang sekarang',dueList.length>0,review),
     el('div',{class:'card'},
       el('div',{class:'lab'},'Sumber kata'),
       seg([['app','Pilihan aplikasi'],['fav','Favoritku ('+fav.length+')']],data.src,v=>set('src',v)),
@@ -80,6 +101,8 @@ async function home(){
     mode('m2','Tebak Arti','10 soal pilihan ganda',list.length>0,quiz),
     mode('m3','Pasangkan','Jodohkan kata dan arti secepatnya'+(list.length<3?' (butuh 3 kata)':''),list.length>=3,match),
     mode('m4','Susun Kata','Eja kata dari artinya'+(list.length&&!short.length?' (butuh kata 3–12 huruf)':''),short.length>0,build),
+    mode('m5','Ketik Jawaban','Lihat artinya, ketik katanya',typed.length>0,ketik),
+    mode('m6','Isian Rumpang',rumpang.length?'Lengkapi kalimat yang kamu simpan ('+rumpang.length+')':'Butuh favorit yang punya kalimat. Simpan dari Baca kalimat.',rumpang.length>0,isian),
     data.src==='app'?el('p',{class:'note'},'Arti Indonesia kata pilihan aplikasi disusun Claude (AI), bukan kutipan KBBI. Definisi Inggrisnya dari WordNet.'):null);
   stagger([...box.querySelectorAll('.mode')]);
 }
@@ -93,69 +116,154 @@ function finish(title,summary,note,missed,again,great){
   FX.count(num,+parts[2]);
   screen(title,'',1,
     el('div',{class:'card quick'},el('h2',{},parts[1],num,parts[3]),note?el('p',{},note):null),
-    unique.length?el('div',{class:'card'},el('div',{class:'lab'},'Perlu diulang (☆ untuk simpan)'),unique.map(c=>el('div',{class:'missed'},el('div',{},el('b',{},c.w),el('span',{},c.arti)),star(c.w,c.arti,c.def,c.src)))):el('p',{class:'note'},'Tidak ada yang meleset.'),
+    unique.length?el('div',{class:'card'},el('div',{class:'lab'},'Perlu diulang (☆ untuk simpan)'),unique.map(c=>el('div',{class:'missed'},el('div',{},el('b',{},base(c),tag(c)),el('span',{},c.arti)),star(c.w,c.arti,c.def,c.src,ctxOf(c))))):el('p',{class:'note'},'Tidak ada yang meleset.'),
     el('button',{class:'big',type:'button',on:again},'Main lagi'),
     el('button',{class:'wide',type:'button',on:home},'Menu latihan'));
   stagger([...box.querySelectorAll('.missed')],70);
   if(great)FX.party();
 }
 
-/* ---------- flashcard ---------- */
-function flash(){
+/* ---------- sesi: flashcard, ketik jawaban, isian rumpang ---------- */
+const ctxOf=c=>c.k?{k:c.k,f:c.f}:null;
+/* kind(c) menentukan bentuk soal tiap kartu: 'flash', 'type', atau 'cloze' */
+function run(title,items,kind,again,unit){
   stop();playing=true;done_=0;
-  const queue=pick(pool(),15),total=queue.length,seen=new Set(),missed=[];let known=0;
+  if(!items.length)return home();
+  const queue=[...items],total=queue.length,seen=new Set(),missed=[];let known=0;
   const next=()=>{
-    if(!queue.length)return finish('Flashcard',known+' dari '+total+' langsung ingat','Kata yang belum hafal akan muncul lagi lebih cepat.',missed,flash,known>=total*.8);
-    const c=queue[0],rev=data.dir===1,my=token;let open=false,busy=false,turning=false;
-    const card=el('button',{class:'flash',type:'button'});
-    const sw=FX.swipe(card,()=>open&&!busy,(ok,dx)=>grade(ok,dx));
-    const actions=el('div',{},
-      el('div',{class:'duo'},
-        el('button',{class:'no',type:'button',on:()=>grade(false)},'Belum hafal'),
-        el('button',{class:'yes',type:'button',on:()=>grade(true)},'Sudah hafal')),
-      el('p',{class:'hint'},'atau geser kartu: ← belum · hafal →'),
-      el('div',{class:'duo'},Baca.sayBtn(c.w),el('button',{type:'button',on:()=>lookup(c.w)},'Lihat di kamus'),star(c.w,c.arti,c.def,c.src)));
-    const draw=()=>{
-      card.classList.toggle('open',open);
-      card.replaceChildren(...(open?[el('span',{class:'bw'},c.w),el('span',{class:'md'},c.arti),c.def?el('small',{},c.def):'']
-        :[el('span',{class:rev?'md':'bw'},rev?hide(c.arti,c.w):c.w),el('small',{},'Sebutkan dulu '+(rev?'kata Inggrisnya':'artinya')+', lalu ketuk')]),...sw.stamps);
-    };
-    const grade=async(ok,from=0)=>{
-      if(busy)return;busy=true;
-      sw.mark(ok);if(ok)FX.right(actions.querySelector('.yes'),8);
-      await sw.fly(ok,from);
+    if(!queue.length)return finish(title,known+' dari '+total+' '+unit,'Kata yang belum hafal akan muncul lagi lebih cepat.',missed,again,known>=total*.8);
+    const c=queue[0],how=kind(c),my=token;
+    const done=result=>{
       if(my!==token)return;
       queue.shift();
-      if(!seen.has(c.w)){seen.add(c.w);mark(c,ok);if(ok)known++;else missed.push(c)}
-      if(!ok)queue.splice(Math.min(3,queue.length),0,c);
+      if(!seen.has(c.w)){
+        seen.add(c.w);
+        if(result==='ok'){known++;mark(c,true,how!=='flash')}
+        /* pakai petunjuk: tingkatnya tidak naik dan tidak turun */
+        else{missed.push(c);if(result==='no')mark(c,false)}
+      }
+      if(result==='no'&&how==='flash')queue.splice(Math.min(3,queue.length),0,c);
       next();
     };
-    const turn=(a,b,easing)=>FX.play(card,[{transform:`perspective(900px) rotateY(${a}deg)`},{transform:`perspective(900px) rotateY(${b}deg)`}],{duration:130,easing});
-    actions.hidden=true;draw();
-    card.onclick=async()=>{
-      if(sw.wasSwipe()||busy||turning)return;turning=true;
-      await turn(0,90,'ease-in');
-      if(my!==token||busy)return;
-      open=!open;draw();if(open)actions.hidden=false;
-      await turn(-90,0,'ease-out');turning=false;
-    };
-    screen('Flashcard',Math.min(total,seen.size+(seen.has(c.w)?0:1))+'/'+total,(total-queue.length)/total,card,actions);
+    const count=Math.min(total,seen.size+(seen.has(c.w)?0:1))+'/'+total,part=(total-queue.length)/total;
+    (how==='flash'?flashStep:typeStep)(title,count,part,c,done,how);
   };
   next();
 }
 
+function flashStep(title,count,part,c,done){
+  const rev=data.dir===1,my=token;let open=false,busy=false,turning=false;
+  const card=el('button',{class:'flash',type:'button'});
+  const sw=FX.swipe(card,()=>open&&!busy,(ok,dx)=>grade(ok,dx));
+  const actions=el('div',{},
+    el('div',{class:'duo'},
+      el('button',{class:'no',type:'button',on:()=>grade(false)},'Belum hafal'),
+      el('button',{class:'yes',type:'button',on:()=>grade(true)},'Sudah hafal')),
+    el('p',{class:'hint'},'atau geser kartu: ← belum · hafal →'),
+    el('div',{class:'duo'},Baca.sayBtn(c.w),el('button',{type:'button',on:()=>lookup(c.w)},'Lihat di kamus'),star(c.w,c.arti,c.def,c.src,ctxOf(c))));
+  const context=hidden=>c.k?el('small',{class:'ctx'},'“'+(hidden?cloze(c)||c.k:c.k)+'”'):null;
+  const draw=()=>{
+    card.classList.toggle('open',open);
+    const kids=open?[el('span',{class:'bw'},base(c)),tag(c),el('span',{class:'md'},c.arti),c.def&&c.def!==c.arti?el('small',{},c.def):null,context(false)]
+      :[el('span',{class:rev?'md':'bw'},rev?hide(c.arti,base(c)):base(c)),tag(c),rev&&!cloze(c)?null:context(rev),
+        el('small',{},'Sebutkan dulu '+(rev?'katanya':'artinya')+', lalu ketuk')];
+    card.replaceChildren(...[...kids,...sw.stamps].filter(Boolean));
+  };
+  const grade=async(ok,from=0)=>{
+    if(busy)return;busy=true;
+    sw.mark(ok);if(ok)FX.right(actions.querySelector('.yes'),8);
+    await sw.fly(ok,from);
+    if(my===token)done(ok?'ok':'no');
+  };
+  const turn=(a,b,easing)=>FX.play(card,[{transform:`perspective(900px) rotateY(${a}deg)`},{transform:`perspective(900px) rotateY(${b}deg)`}],{duration:130,easing});
+  actions.hidden=true;draw();
+  card.onclick=async()=>{
+    if(sw.wasSwipe()||busy||turning)return;turning=true;
+    await turn(0,90,'ease-in');
+    if(my!==token||busy)return;
+    open=!open;draw();if(open)actions.hidden=false;
+    await turn(-90,0,'ease-out');turning=false;
+  };
+  screen(title,count,part,card,actions);
+}
+
+/* soal yang dijawab dengan mengetik; huruf pertama selalu diberikan */
+function typeStep(title,count,part,c,done,how){
+  const my=token,sentence=how==='cloze'?cloze(c):null,word=base(c);
+  const answers=sentence&&c.f?[c.f,word]:[word];
+  /* di kalimat, yang dikosongkan adalah bentuk yang muncul di situ */
+  const target=sentence&&c.f&&c.k.toLowerCase().includes(c.f.toLowerCase())?c.f:word;
+  let shown=1,used=false,near=false,over=false;
+  const blanks=el('p',{class:'blanks','aria-live':'polite'});
+  const drawBlanks=()=>blanks.textContent=[...target].map((ch,i)=>i<shown||!/[\p{L}\p{N}]/u.test(ch)?ch:'_').join(' ');
+  const input=el('input',{class:'filter answer',autocomplete:'off',autocorrect:'off',autocapitalize:'off',spellcheck:'false',enterkeyhint:'done',placeholder:'Ketik katanya','aria-label':'Jawaban'});
+  const after=el('div',{});
+  const reveal=()=>{
+    over=true;input.readOnly=true;input.classList.add('bad');tools.hidden=true;
+    after.replaceChildren(el('p',{class:'note'},'Jawabannya: ',el('b',{},target),target!==word?' (dari “'+word+'”)':null),
+      el('div',{class:'duo'},Baca.sayBtn(c.w),el('button',{type:'button',class:'yes',on:()=>{if(my===token)done('no')}},'Lanjut →')));
+  };
+  const tools=el('div',{class:'duo'},
+    el('button',{type:'submit',class:'yes'},'Periksa'),
+    el('button',{type:'button',on:()=>{used=true;shown=Math.min(target.length,shown+1);drawBlanks();input.focus()}},'Petunjuk'),
+    el('button',{type:'button',on:reveal},'Tidak tahu'));
+  const form=el('form',{},input,tools);
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(over)return;
+    const a=plain(input.value);
+    if(!a)return toast('Ketik dulu jawabanmu.');
+    if(answers.some(x=>plain(x)===a)){
+      over=true;input.readOnly=true;input.classList.add('good');tools.hidden=true;FX.right(input,14);
+      after.replaceChildren(el('p',{class:'note'},el('b',{},'Benar.'),used?' Karena pakai petunjuk, tingkatnya belum naik.':''));
+      setTimeout(()=>{if(my===token)done(used?'hint':'ok')},900);
+    }else if(!near&&a.length>3&&a.length<31&&answers.some(x=>edits(a,plain(x),1)?.[0]===1)){
+      near=true;FX.wrong(input);
+      after.replaceChildren(el('p',{class:'note'},'Hampir. Ejaannya beda satu huruf, coba sekali lagi.'));
+    }else{FX.wrong(input);reveal()}
+  };
+  drawBlanks();
+  screen(title,count,part,
+    el('div',{class:'card quick ask'},
+      sentence?[el('span',{class:'ctx'},'“'+sentence+'”'),el('small',{},'Artinya: '+hide(c.arti,word))]
+        :[el('span',{class:'md'},hide(c.arti,word)),c.def&&c.def!==c.arti?el('small',{},hide(c.def,word)):null],
+      tag(c)),
+    blanks,form,after);
+  setTimeout(()=>{if(my===token&&!over)input.focus()},60);
+}
+
+const flash=()=>run('Flashcard',pick(pool(),15),()=>'flash',flash,'langsung ingat');
+const ketik=()=>run('Ketik Jawaban',pick(pool().filter(typable),10),()=>'type',ketik,'benar tanpa petunjuk');
+const isian=()=>run('Isian Rumpang',pick(favCards().filter(c=>typable(c)&&cloze(c)),10),()=>'cloze',isian,'benar tanpa petunjuk');
+
+/* yang jatuh tempo: favorit yang pernah dilatih, lalu favorit baru, lalu kata pilihan aplikasi */
+function dueToday(){
+  const fav=favCards(),mine=new Set(fav.map(c=>c.w));
+  const again=fav.filter(c=>data.w[c.w]&&due(c)).sort((a,b)=>data.w[a.w][1]-data.w[b.w][1]);
+  const fresh=fav.filter(c=>!data.w[c.w]).sort((a,b)=>b.t-a.t).slice(0,10);
+  const app=deck.filter(c=>!mine.has(c.w)&&data.w[c.w]&&due(c)).sort((a,b)=>data.w[a.w][1]-data.w[b.w][1]);
+  return[...again,...fresh,...app].slice(0,20);
+}
+/* kata yang sudah dikenali (tingkat 2 ke atas) harus diketik */
+const review=()=>run('Ulang hari ini',dueToday(),c=>{const p=data.w[c.w];return p&&p[0]>=KNOWN-1&&typable(c)?cloze(c)?'cloze':'type':'flash'},review,'benar');
+
 /* ---------- tebak arti ---------- */
-function choices(c,list){
-  const out=[c],level=c.lv||data.lv;
-  for(const x of [...shuffle(list.filter(y=>y.pos===c.pos)),...shuffle(deck.filter(y=>y.lv===level&&(!c.pos||y.pos===c.pos))),...shuffle(list),...shuffle(deck)]){
+/* pengecoh selalu sebahasa dengan jawabannya, supaya label bahasa tidak membocorkan jawaban */
+function choices(c,list,extra){
+  const out=[c],level=c.lv||data.lv,{lang}=split(c.w),mine=list.filter(y=>split(y.w).lang===lang);
+  const cands=lang?[...shuffle(mine),...shuffle(extra[lang]||[])]
+    :[...shuffle(mine.filter(y=>y.pos===c.pos)),...shuffle(deck.filter(y=>y.lv===level&&(!c.pos||y.pos===c.pos))),...shuffle(mine),...shuffle(deck)];
+  for(const x of cands){
     if(out.length===4)break;
     if(!out.some(s=>s.w===x.w||s.arti===x.arti||clash(s,x)))out.push(x);
   }
   return shuffle(out);
 }
-function quiz(){
+async function quiz(){
   stop();playing=true;done_=0;
-  const list=pool(),items=pick(list,10),missed=[];let i=0,score=0,combo=0;
+  const my0=token,list=pool(),items=pick(list,10),missed=[],extra={};let i=0,score=0,combo=0;
+  for(const lang of new Set(items.map(c=>split(c.w).lang).filter(Boolean)))extra[lang]=await Bahasa.sample(CODE[lang],24).catch(()=>[]);
+  if(my0!==token)return;
   const next=()=>{
     if(i===items.length){
       const pct=Math.round(score/items.length*100),old=data.best.quiz||0;
@@ -163,9 +271,9 @@ function quiz(){
       return finish('Tebak Arti',score+' dari '+items.length+' benar',data.best.quiz?'Rekor 10 soal: '+data.best.quiz+'%':'',missed,quiz,pct>=80);
     }
     const c=items[i],rev=data.dir===1,my=token;
-    const label=x=>rev?x.w:x.arti;
+    const label=x=>rev?base(x):x.arti;
     const after=el('div',{});
-    const opts=choices(c,list).map(x=>{const b=el('button',{type:'button',class:'opt'},label(x));b.dataset.w=x.w;return b});
+    const opts=choices(c,list,extra).map(x=>{const b=el('button',{type:'button',class:'opt'},label(x));b.dataset.w=x.w;return b});
     const go=()=>{if(my===token){i++;next()}};
     for(const b of opts)b.onclick=()=>{
       const ok=b.dataset.w===c.w;
@@ -175,11 +283,11 @@ function quiz(){
         score++;combo++;FX.right(b);
         if(combo>=3){const tag=el('div',{class:'combo'},combo+'× beruntun!');document.body.append(tag);FX.play(tag,[{transform:'translate(-50%,10px) scale(.6)',opacity:0},{transform:'translate(-50%,0) scale(1.1)',opacity:1,offset:.25},{transform:'translate(-50%,-24px) scale(1)',opacity:0}],{duration:800,fill:'forwards'}).then(()=>tag.remove())}
         setTimeout(go,800)}
-      else{combo=0;FX.wrong(b);b.classList.add('no');missed.push(c);after.replaceChildren(el('p',{class:'note'},el('b',{},c.w),' = '+c.arti+(c.def?'. '+c.def:'')),el('button',{class:'big',type:'button',on:go},'Lanjut →'))}
+      else{combo=0;FX.wrong(b);b.classList.add('no');missed.push(c);after.replaceChildren(el('p',{class:'note'},el('b',{},base(c)),' = '+c.arti+(c.def&&c.def!==c.arti?'. '+c.def:'')),el('button',{class:'big',type:'button',on:go},'Lanjut →'))}
     };
     stagger(opts);
     screen('Tebak Arti',(i+1)+'/'+items.length,i/items.length,
-      el('div',{class:'card quick ask'},el('span',{class:rev?'md':'bw'},rev?hide(c.arti,c.w):c.w)),opts,after);
+      el('div',{class:'card quick ask'},el('span',{class:rev?'md':'bw'},rev?hide(c.arti,base(c)):base(c)),tag(c)),opts,after);
   };
   next();
 }
@@ -193,7 +301,7 @@ function match(){
   let first=null,solved=0,wrong=0;const missed=new Set(),start=Date.now(),my=token;
   const secs=()=>Math.round((Date.now()-start)/1000);
   const tile=(c,side)=>{
-    const b=el('button',{type:'button'},side?hide(c.arti,c.w):c.w);
+    const b=el('button',{type:'button'},side?hide(c.arti,base(c)):[base(c),tag(c)]);
     b.onclick=()=>{
       if(!first||first.side===side){first?.b.classList.remove('sel');first={b,c,side};b.classList.add('sel');return}
       const a=first;first=null;a.b.classList.remove('sel');
@@ -220,21 +328,22 @@ function match(){
 }
 
 /* ---------- susun kata ---------- */
+const spellable=c=>/^\p{L}{3,12}$/u.test(base(c));
 function build(){
   stop();playing=true;done_=0;
-  const items=pick(pool().filter(c=>/^[a-z]{3,12}$/.test(c.w)),8),missed=[];let i=0,score=0;
+  const items=pick(pool().filter(spellable),8),missed=[];let i=0,score=0;
   const next=()=>{
     if(i===items.length){
       const pct=Math.round(score/items.length*100);
       if(items.length===8&&pct>(data.best.build||0)){data.best.build=pct;save()}
       return finish('Susun Kata',score+' dari '+items.length+' tanpa bantuan',data.best.build?'Rekor 8 kata: '+data.best.build+'%':'',missed,build,pct>=75);
     }
-    const c=items[i],my=token;
-    let letters=shuffle(c.w.split(''));
-    for(let k=0;k<20&&letters.join('')===c.w;k++)letters=shuffle(letters);
+    const c=items[i],my=token,target=base(c).toLowerCase();
+    let letters=shuffle(target.split(''));
+    for(let k=0;k<20&&letters.join('')===target;k++)letters=shuffle(letters);
     let chosen=[],clean=true,done=false;
     const slots=el('div',{class:'slots','aria-live':'polite'}),after=el('div',{});
-    const tiles=letters.map((ch,n)=>el('button',{type:'button',on:()=>{if(!done&&chosen.length<c.w.length){chosen.push(n);draw(n)}}},ch));
+    const tiles=letters.map((ch,n)=>el('button',{type:'button',on:()=>{if(!done&&chosen.length<target.length){chosen.push(n);draw(n)}}},ch));
     stagger(tiles,30);
     /* huruf terbang dari ubin ke kotaknya */
     const flyIn=n=>{
@@ -246,12 +355,12 @@ function build(){
     const word=()=>chosen.map(n=>letters[n]).join('');
     const end=ok=>{done=true;mark(c,ok&&clean);if(ok&&clean)score++;else missed.push(c);tools.hidden=true};
     function draw(from){
-      slots.replaceChildren(...c.w.split('').map((_,k)=>el('i',{},k<chosen.length?el('span',{},letters[chosen[k]]):'')));
+      slots.replaceChildren(...target.split('').map((_,k)=>el('i',{},k<chosen.length?el('span',{},letters[chosen[k]]):'')));
       tiles.forEach((b,n)=>b.disabled=done||chosen.includes(n));
       slots.className='slots';
       if(from!==undefined)flyIn(from);
-      if(chosen.length===c.w.length&&!done){
-        if(word()===c.w){
+      if(chosen.length===target.length&&!done){
+        if(word()===target){
           end(true);slots.className='slots good';tiles.forEach(b=>b.disabled=true);FX.right(slots,16);
           [...slots.children].forEach((x,k)=>FX.play(x.firstChild,[{transform:'none'},{transform:'translateY(-12px)'},{transform:'none'}],{duration:330,delay:180+k*45}));
           setTimeout(go,1100);
@@ -261,15 +370,15 @@ function build(){
     const tools=el('div',{class:'duo'},
       el('button',{type:'button',on:()=>{chosen.pop();draw()}},'⌫ Hapus'),
       el('button',{type:'button',on:()=>{
-        clean=false;let k=0;while(k<chosen.length&&letters[chosen[k]]===c.w[k])k++;
-        chosen=chosen.slice(0,k);const n=letters.findIndex((ch,n)=>ch===c.w[k]&&!chosen.includes(n));chosen.push(n);draw(n);
+        clean=false;let k=0;while(k<chosen.length&&letters[chosen[k]]===target[k])k++;
+        chosen=chosen.slice(0,k);const n=letters.findIndex((ch,n)=>ch===target[k]&&!chosen.includes(n));chosen.push(n);draw(n);
       }},'Petunjuk'),
       el('button',{type:'button',on:()=>{
         end(false);chosen=[];draw();
-        after.replaceChildren(el('p',{class:'note'},'Jawabannya: ',el('b',{},c.w)),el('button',{class:'big',type:'button',on:go},'Lanjut →'));
+        after.replaceChildren(el('p',{class:'note'},'Jawabannya: ',el('b',{},target)),el('button',{class:'big',type:'button',on:go},'Lanjut →'));
       }},'Lewati'));
     screen('Susun Kata',(i+1)+'/'+items.length,i/items.length,
-      el('div',{class:'card quick ask'},el('span',{class:'md'},hide(c.arti,c.w)),c.def&&c.def!==c.arti?el('small',{},hide(c.def,c.w)):null),
+      el('div',{class:'card quick ask'},el('span',{class:'md'},hide(c.arti,base(c))),c.def&&c.def!==c.arti?el('small',{},hide(c.def,base(c))):null,tag(c)),
       slots,el('div',{class:'tiles'},tiles),tools,after);
     draw();
   };
@@ -281,7 +390,7 @@ window.latihanOpen=()=>{if(!playing)home()};
 /* gabungkan progres dari berkas cadangan dengan yang sudah ada */
 window.latihanMuat=d=>{
   if(!d||typeof d!=='object')return;
-  for(const[w,p]of Object.entries(d.w||{}))if(Array.isArray(p)&&(!data.w[w]||p[1]>data.w[w][1]))data.w[w]=[Math.max(0,Math.min(4,p[0]|0)),p[1]|0];
+  for(const[w,p]of Object.entries(d.w||{}))if(Array.isArray(p)&&(!data.w[w]||p[1]>data.w[w][1]))data.w[w]=[Math.max(0,Math.min(STEP.length-1,p[0]|0)),p[1]|0];
   for(const[k,v]of Object.entries(d.best||{}))if(['quiz','match','build'].includes(k)&&v>0)data.best[k]=!data.best[k]?+v:k==='match'?Math.min(data.best[k],+v):Math.max(data.best[k],+v);
   if(d.streak?.d>data.streak.d)data.streak={d:d.streak.d|0,n:d.streak.n|0};
   save();

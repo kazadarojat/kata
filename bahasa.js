@@ -262,8 +262,19 @@ async function suggest(p,limit=3){
   return out.sort((a,b)=>near(b)-near(a)).slice(0,limit);
 }
 
+/* kata acak satu bahasa, untuk pengecoh soal pilihan ganda */
+async function sample(lang,n){
+  const meta=await load('l/'+lang+'/meta.json');
+  const count=lang==='la'?Math.max(...Object.values(meta.p))+1:meta.s.length;
+  const c=await load('l/'+lang+'/d'+(Math.random()*count|0)+'.gz');
+  const pool=lang==='la'?c.filter(r=>r[9]&&'ABC'.includes(r[5][1])).map(r=>[r[6].split(',')[0],r[9]])
+    :c.filter(r=>r[3].length&&!r[4]&&!r[1].includes(' ')).map(r=>[r[1],r[3].map(x=>x[1]).join(', ')]);
+  const out=new Map();
+  for(let i=0;i<n*3&&out.size<n&&pool.length;i++){const[w,a]=pool[Math.random()*pool.length|0];out.set(w,{w:w+' · '+NAME[lang],arti:a.split(/\s*[,;]\s*/).slice(0,4).join(', '),pos:''})}
+  return[...out.values()];
+}
 /* simpan semua potongan supaya tersedia tanpa internet */
 const files=()=>load('l/files.json');
 
-return{NAME,search,has,compound,card,group,row,rowsFor,compoundCard,suggest,func,detect,short,indoWords,english,files};
+return{NAME,search,has,compound,card,group,row,rowsFor,compoundCard,suggest,func,detect,short,indoWords,english,files,sample};
 })();

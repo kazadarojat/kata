@@ -36,3 +36,6 @@ Wordnet Bahasa (https://sourceforge.net/projects/wn-msa/) is released under the 
 Nurril Hirfana Mohamed Noor, Suerya Sapuan and Francis Bond (2011), Creating the Open Wordnet Bahasa, PACLIC 25.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this data and associated documentation files, to deal in it without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies, subject to the following condition: the above copyright notice and this permission notice shall be included in all copies or substantial portions. THE DATA IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+---
+
+Kamus Inggris-Indonesia (bagian dari berkas d/): paket @langle/en-id (https://github.com/stkhat/langle). Sumber: Wiktionary (lewat kaikki.org/wiktextract), Wordnet Bahasa, dan arti tulisan AI dari proyek Langle. Lisensi: Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Data di sini diubah: dipilih, dipotong, dan digabung. Turunan data ini berlisensi sama.

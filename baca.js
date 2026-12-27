@@ -295,14 +295,16 @@ function form(word,arti,note,done){
   const iw=el('input',{class:'filter',maxlength:'80',placeholder:'Kata atau istilah',autocapitalize:'off','aria-label':'Kata'});iw.value=word;iw.readOnly=lock;
   const ia=el('input',{class:'filter',maxlength:'300',placeholder:'Artinya','aria-label':'Arti'});ia.value=arti;
   const inote=el('textarea',{class:'filter',rows:'2',maxlength:'500',placeholder:'Catatan (boleh kosong), mis. istilah di Reverse: 1999','aria-label':'Catatan'});inote.value=note;
-  const f=el('form',{class:'card form'},el('div',{class:'lab'},lock?'Ubah catatan':'Kata buatan sendiri'),iw,ia,inote,
+  const old=favs.get(word),ctx=konteks;
+  const ik=el('textarea',{class:'filter',rows:'2',maxlength:'320',placeholder:'Kalimat tempat kamu menemukannya (boleh kosong)','aria-label':'Kalimat contoh'});ik.value=old?.k||ctx?.k||'';
+  const f=el('form',{class:'card form'},el('div',{class:'lab'},lock?'Ubah catatan':'Kata buatan sendiri'),iw,ia,inote,ik,
     el('div',{class:'duo'},el('button',{type:'button',on:()=>done(null)},'Batal'),el('button',{class:'yes',type:'submit'},'Simpan')),
     el('p',{class:'note'},'Disimpan di favorit, jadi ikut muncul di flashcard.'));
   f.onsubmit=e=>{
     e.preventDefault();
     const w=norm(iw.value),a=ia.value.trim();
     if(!w||!a)return toast('Isi kata dan artinya dulu.');
-    put({w,arti:a,def:inote.value.trim(),src:'sendiri'});toast('Tersimpan.');done(w);
+    put({w,arti:a,def:inote.value.trim(),src:'sendiri',k:ik.value,f:old?.f||ctx?.f});toast('Tersimpan.');done(w);
   };
   return f;
 }
@@ -320,7 +322,7 @@ function addBtn(word,arti,label,cls,after){
 function ownCard(f){
   return el('div',{class:'card own'},el('div',{class:'lab'},'Catatanmu'),
     el('div',{class:'head'},el('h1',{},f.w),el('div',{class:'acts'},sayBtn(f.w),star(f.w,f.arti,f.def,f.src))),
-    el('p',{class:'md'},f.arti),f.def?el('p',{class:'sub'},f.def):null,
+    el('p',{class:'md'},f.arti),f.def?el('p',{class:'sub'},f.def):null,f.k?el('p',{class:'ctx'},'“'+f.k+'”'):null,
     addBtn(f.w,f.arti,'Ubah catatan','wide'));
 }
 
@@ -336,6 +338,22 @@ function close(){
 }
 const back=()=>text?el('button',{type:'button',class:'wide back',on:()=>show(text,lang)},'← Kembali ke kalimat'):null;
 const full=(w,o)=>lookup(w,{back:true,...o});
+
+/* kalimat yang memuat kata di posisi pos; yang terlalu panjang dipotong di sekitar katanya */
+function sentenceAt(t,pos){
+  const cut=/[.!?…]+["”’»)\]]*\s+|\n+/g;let start=0,end=t.length,m;
+  while((m=cut.exec(t))){
+    if(/\b(Mr|Mrs|Ms|Dr|St|Mme)\.\s+$/.test(t.slice(0,cut.lastIndex)))continue;
+    if(cut.lastIndex<=pos)start=cut.lastIndex;else{end=cut.lastIndex;break}
+  }
+  let s=t.slice(start,end).trim();
+  if(s.length>300){
+    const a=Math.max(start,pos-140),b=Math.min(end,pos+160);
+    s=(a>start?'…':'')+t.slice(a,b).trim()+(b<end?'…':'');
+  }
+  return s;
+}
+const ctxAt=n=>({k:sentenceAt(text,parts.slice(0,2*n+1).join('').length),f:parts[2*n+1]});
 
 function show(raw,pick){
   const clean=raw.normalize('NFC').trim().slice(0,2000);
@@ -381,12 +399,14 @@ function brief(e){
   const q=quickOf(e),s=e[2][0];
   return[q.length?el('div',{class:'words'},q.map(kb)):null,el('p',{class:'sub'},el('span',{class:'pos '+s[0]},s[0]),s[1])];
 }
-function panel(title,key,arti,def,src,body,voice){
-  const opened=sheet.hidden;
+function panel(title,key,arti,def,src,body,voice,ctx){
+  const opened=sheet.hidden,old=favs.get(key);
+  /* sudah favorit tetapi kalimat ini belum tersimpan */
+  const keep=ctx&&old&&old.k!==ctx.k?el('button',{type:'button',class:'wide',on:e=>{put({...favs.get(key)||old,...ctx});e.currentTarget.remove();toast('Kalimat disimpan.')}},'＋ Simpan kalimat ini sebagai contoh'):null;
   sheet.replaceChildren(el('div',{class:'in'},
-    el('div',{class:'head'},el('h2',{},title),el('div',{class:'acts'},sayBtn(title,voice),arti?star(key,arti,def,src):null,
+    el('div',{class:'head'},el('h2',{},title),el('div',{class:'acts'},sayBtn(title,voice),arti?star(key,arti,def,src,ctx):null,
       el('button',{type:'button','aria-label':'Tutup',on:close},'✕'))),
-    body));
+    body,keep));
   sheet.hidden=false;sheet.style.bottom=document.querySelector('nav').offsetHeight+'px';
   if(opened)FX.play(sheet,[{transform:'translateY(100%)'},{transform:'none'}],{duration:180,easing:'ease-out'});
 }
@@ -435,14 +455,14 @@ async function openForeign(n){
       if(comp)out.push(Bahasa.compoundCard(shown,comp));
       else out.push(el('p',{},el('b',{},'Tidak ada di kamus '+Bahasa.NAME[code]+'.')));
       const en=await find(fold(target));
-      if(en)out.push(el('p',{class:'sub'},el('b',{},'Di kamus Inggris: '),quickOf(en).join(', ')||en[2][0][1]));
+      if(en)out.push(el('p',{class:'sub'},el('b',{},'Di kamus Inggris: '),quickOf(en).join(', ')||defOf(en)));
     }
     if(my!==token)return;
     const h=hits[0],key=h?h.word+' · '+Bahasa.NAME[code]:w,arti=h?Bahasa.indoWords(h).slice(0,4).join(', ')||Bahasa.english(h).slice(0,200):fn||'';
     out.push(el('div',{class:'duo'},
-      el('button',{type:'button',on:()=>full(target,{lang:code})},'Arti lengkap'),
-      el('button',{type:'button',class:'yes',on:()=>full(target,{lang:code,edit:true})},'＋ Catatan')));
-    panel(shown,key,arti,h?Bahasa.english(h).slice(0,200):'',h?code:'kamus',out,voice);
+      el('button',{type:'button',on:()=>full(target,{lang:code,ctx:ctxAt(n)})},'Arti lengkap'),
+      el('button',{type:'button',class:'yes',on:()=>full(target,{lang:code,edit:true,ctx:ctxAt(n)})},'＋ Catatan')));
+    panel(shown,key,arti,h?Bahasa.english(h).slice(0,200):'',h?code:'kamus',out,voice,ctxAt(n));
     reveal(b);
   }catch{
     if(my===token)panel(shown,w,'',null,null,el('p',{class:'note'},'Data kamus gagal dimuat. Cek internet, lalu ketuk lagi.'),voice);
@@ -474,7 +494,7 @@ async function open(n){
     if(fn)out.push(funcCard(shown,fn));
     if(useDict){
       out.push(el('div',{class:'card quick'},main[0]!==w?el('div',{class:'lab'},'Bentuk dasar: '+main[0]):null,brief(main)));
-      if(other)out.push(el('p',{class:'sub'},el('b',{},irregular.includes(other[0])?'Bisa juga bentuk dari “'+other[0]+'”: ':'Bisa juga “'+other[0]+'”: '),quickOf(other).slice(0,3).join(', ')||other[2][0][1]));
+      if(other)out.push(el('p',{class:'sub'},el('b',{},irregular.includes(other[0])?'Bisa juga bentuk dari “'+other[0]+'”: ':'Bisa juga “'+other[0]+'”: '),quickOf(other).slice(0,3).join(', ')||defOf(other)));
       if(plain!==w&&!await find(w))out.push(el('p',{class:'note'},'Dicari tanpa tanda aksen. Kalau ini kata bahasa lain, artinya bisa beda.'));
       remember(main[0]);
     }
@@ -486,11 +506,11 @@ async function open(n){
       if(guesses.length)out.push(el('div',{class:'lab'},'Mungkin maksudmu:'),el('div',{class:'words'},guesses.map(x=>el('button',{type:'button',class:'chip',on:()=>full(x.w)},x.w))));
       out.push(el('p',{class:'sub'},el('a',{href:'https://en.wiktionary.org/wiki/'+encodeURIComponent(shown.toLowerCase()),target:'_blank',rel:'noopener'},'Cek di Wiktionary ↗')));
     }
-    const key=main?main[0]:w,arti=own?own.arti:useDict?quickOf(main).join(', ')||main[2][0][1]:fn||'';
+    const key=main?main[0]:w,arti=own?own.arti:useDict?quickOf(main).join(', ')||defOf(main):fn||'';
     out.push(el('div',{class:'duo'},
-      el('button',{type:'button',on:()=>full(key)},main||own?'Arti lengkap':'Buka di pencarian'),
-      el('button',{type:'button',class:'yes',on:()=>full(own?own.w:key,{edit:true})},own?'Ubah catatan':'＋ Catatan')));
-    panel(shown,own?own.w:useDict?main[0]:w,arti,own?own.def:useDict?main[2][0][1]:'',own?'sendiri':'kamus',out);
+      el('button',{type:'button',on:()=>full(key,{ctx:ctxAt(n)})},main||own?'Arti lengkap':'Buka di pencarian'),
+      el('button',{type:'button',class:'yes',on:()=>full(own?own.w:key,{edit:true,ctx:ctxAt(n)})},own?'Ubah catatan':'＋ Catatan')));
+    panel(shown,own?own.w:useDict?main[0]:w,arti,own?own.def:useDict?defOf(main):'',own?'sendiri':'kamus',out,undefined,ctxAt(n));
     reveal(b);
   }catch{
     if(my===token)panel(shown,w,'',null,null,el('p',{class:'note'},'Data kamus gagal dimuat. Cek internet, lalu ketuk lagi.'));
