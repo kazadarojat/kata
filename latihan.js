@@ -11,7 +11,11 @@ const save=()=>store.set('katakilat.latih',data);
 /* ---------- kumpulan kata ---------- */
 let dekP,deck=[];
 const loadDeck=()=>dekP||=json('dek.json').then(l=>deck=l.map(([w,lv,pos,arti,def,g])=>({w,lv,pos,arti,def,g,src:'claude'}))).catch(e=>{dekP=null;throw e});
-const favCards=()=>[...favs.values()].map(f=>({w:f.w,arti:f.arti||f.def,def:f.def||'',pos:'',src:f.src,k:f.k||'',f:f.f||'',t:f.t||0})).filter(c=>c.arti);
+/* semua kata tersimpan (favorit dan daftar) */
+const favCards=(only=()=>true)=>[...favs.values()].filter(only).map(f=>({w:f.w,arti:f.arti||f.def,def:f.def||'',pos:'',src:f.src,k:f.k||'',f:f.f||'',t:f.t||0})).filter(c=>c.arti);
+/* sumber kata pilihan: 'app', 'fav', atau 'd:<id daftar>' */
+const sumber=()=>data.src.startsWith('d:')&&!lists.has(data.src.slice(2))?'fav':data.src;
+const myCards=()=>{const s=sumber();return favCards(s==='fav'?f=>f.s!==0:f=>f.d?.includes(s.slice(2)))};
 /* favorit bahasa lain ditulis "kata · Bahasa" */
 const CODE={Prancis:'fr',Jerman:'de',Latin:'la'};
 const split=w=>{const m=String(w).match(/^(.*) · (Prancis|Jerman|Latin)$/);return m?{base:m[1],lang:m[2]}:{base:String(w),lang:''}};
@@ -29,7 +33,7 @@ function cloze(c){
 /* cukup pendek untuk diketik (bukan kalimat) */
 const typable=c=>{const w=base(c);return w.length<=24&&w.split(' ').length<=3};
 const plain=t=>fold(String(t).toLowerCase().replace(/[’‘]/g,"'").replace(/[-\s]+/g,' ').trim());
-const pool=()=>data.src==='fav'?favCards():deck.filter(c=>c.lv===data.lv);
+const pool=()=>sumber()!=='app'?myCards():deck.filter(c=>c.lv===data.lv);
 
 const rnd=n=>Math.random()*n|0;
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -81,29 +85,31 @@ async function home(){
   stop();const my=token;
   try{await loadDeck()}catch{if(my===token)show(el('p',{class:'note'},'Data latihan gagal dimuat. Cek internet, lalu coba lagi.'),el('button',{type:'button',on:home},'Coba lagi'));return}
   if(my!==token)return;
-  const levels=Object.values(data.w),fav=favCards(),list=pool();
+  const levels=Object.values(data.w),src=sumber(),list=pool();
   const set=(k,v)=>{data[k]=v;save();home()};
   const streak=data.streak.d>=today()-1?data.streak.n:0;
-  const short=list.filter(spellable),typed=list.filter(typable),rumpang=fav.filter(c=>typable(c)&&cloze(c)),dueList=dueToday();
+  const short=list.filter(spellable),typed=list.filter(typable),rumpang=(src==='app'?favCards():myCards()).filter(c=>typable(c)&&cloze(c)),dueList=dueToday();
   const mode=(cls,title,desc,need,run)=>{const b=el('button',{type:'button',class:'mode '+cls,on:run},el('b',{},title),el('span',{},desc));b.disabled=!need;return b};
   show(
     el('div',{class:'stats'},stat(levels.filter(p=>p[0]>=KNOWN).length,'kata hafal'),stat(levels.filter(p=>p[0]<KNOWN).length,'sedang dipelajari'),stat(streak,'hari beruntun')),
     el('p',{class:'note'},'Kata baru dihitung hafal kalau kamu sudah bisa mengetiknya sendiri, setelah beberapa hari.'),
-    mode('m0','Ulang hari ini ('+dueList.length+')',dueList.length?'Favoritmu dan kata yang jatuh tempo':'Tidak ada yang perlu diulang sekarang',dueList.length>0,review),
+    mode('m0','Ulang hari ini ('+dueList.length+')',dueList.length?'Kata simpananmu dan yang jatuh tempo':'Tidak ada yang perlu diulang sekarang',dueList.length>0,review),
     el('div',{class:'card'},
       el('div',{class:'lab'},'Sumber kata'),
-      seg([['app','Pilihan aplikasi'],['fav','Favoritku ('+fav.length+')']],data.src,v=>set('src',v)),
-      data.src==='app'?[el('div',{class:'lab'},'Tingkat'),seg([[1,'Dasar'],[2,'Menengah'],[3,'Sulit']],data.lv,v=>set('lv',v))]:null,
+      el('div',{class:'koleksi'},[['app','Pilihan aplikasi'],['fav','Favoritku ('+favCards(f=>f.s!==0).length+')'],
+        ...sortedLists().map(l=>['d:'+l.id,l.name+' ('+favCards(f=>f.d?.includes(l.id)).length+')'])]
+        .map(([v,label])=>el('button',{type:'button','aria-pressed':String(v===src),on:()=>set('src',v)},label))),
+      src==='app'?[el('div',{class:'lab'},'Tingkat'),seg([[1,'Dasar'],[2,'Menengah'],[3,'Sulit']],data.lv,v=>set('lv',v))]:null,
       el('div',{class:'lab'},'Arah soal (flashcard dan Tebak Arti)'),
       seg([[0,'Inggris → Indonesia'],[1,'Indonesia → Inggris']],data.dir,v=>set('dir',v))),
-    !list.length?el('p',{class:'note'},'Belum ada favorit. Ketuk ☆ di hasil pencarian, atau pakai Pilihan aplikasi.'):null,
+    !list.length?el('p',{class:'note'},(src==='fav'?'Belum ada favorit. Ketuk ☆ di hasil pencarian':'Daftar ini masih kosong. Ketuk “＋ Daftar” di hasil pencarian')+', atau pakai Pilihan aplikasi.'):null,
     mode('m1','Flashcard','Ingat dulu, balik kartu, lalu nilai sendiri',list.length>0,flash),
     mode('m2','Tebak Arti','10 soal pilihan ganda',list.length>0,quiz),
     mode('m3','Pasangkan','Jodohkan kata dan arti secepatnya'+(list.length<3?' (butuh 3 kata)':''),list.length>=3,match),
     mode('m4','Susun Kata','Eja kata dari artinya'+(list.length&&!short.length?' (butuh kata 3–12 huruf)':''),short.length>0,build),
     mode('m5','Ketik Jawaban','Lihat artinya, ketik katanya',typed.length>0,ketik),
-    mode('m6','Isian Rumpang',rumpang.length?'Lengkapi kalimat yang kamu simpan ('+rumpang.length+')':'Butuh favorit yang punya kalimat. Simpan dari Baca kalimat.',rumpang.length>0,isian),
-    data.src==='app'?el('p',{class:'note'},'Arti Indonesia kata pilihan aplikasi disusun Claude (AI), bukan kutipan KBBI. Definisi Inggrisnya dari WordNet.'):null);
+    mode('m6','Isian Rumpang',rumpang.length?'Lengkapi kalimat yang kamu simpan ('+rumpang.length+')':'Butuh kata tersimpan yang punya kalimat. Simpan dari Baca kalimat.',rumpang.length>0,isian),
+    src==='app'?el('p',{class:'note'},'Arti Indonesia kata pilihan aplikasi disusun Claude (AI), bukan kutipan KBBI. Definisi Inggrisnya dari WordNet.'):null);
   stagger([...box.querySelectorAll('.mode')]);
 }
 
@@ -234,7 +240,7 @@ function typeStep(title,count,part,c,done,how){
 
 const flash=()=>run('Flashcard',pick(pool(),15),()=>'flash',flash,'langsung ingat');
 const ketik=()=>run('Ketik Jawaban',pick(pool().filter(typable),10),()=>'type',ketik,'benar tanpa petunjuk');
-const isian=()=>run('Isian Rumpang',pick(favCards().filter(c=>typable(c)&&cloze(c)),10),()=>'cloze',isian,'benar tanpa petunjuk');
+const isian=()=>run('Isian Rumpang',pick((sumber()==='app'?favCards():myCards()).filter(c=>typable(c)&&cloze(c)),10),()=>'cloze',isian,'benar tanpa petunjuk');
 
 /* yang jatuh tempo: favorit yang pernah dilatih, lalu favorit baru, lalu kata pilihan aplikasi */
 function dueToday(){
@@ -297,7 +303,7 @@ function match(){
   stop();playing=true;done_=0;
   const list=pool(),sel=[];
   for(const c of pick(list,list.length)){if(sel.length===6)break;if(!sel.some(s=>s.arti===c.arti||clash(s,c)))sel.push(c)}
-  if(sel.length<2){playing=false;return show(el('p',{class:'note'},'Arti kata-katanya terlalu mirip untuk dipasangkan. Tambah favorit lain atau pakai Pilihan aplikasi.'),el('button',{type:'button',on:home},'Menu latihan'))}
+  if(sel.length<2){playing=false;return show(el('p',{class:'note'},'Arti kata-katanya terlalu mirip untuk dipasangkan. Tambah kata lain atau pakai Pilihan aplikasi.'),el('button',{type:'button',on:home},'Menu latihan'))}
   let first=null,solved=0,wrong=0;const missed=new Set(),start=Date.now(),my=token;
   const secs=()=>Math.round((Date.now()-start)/1000);
   const tile=(c,side)=>{
@@ -387,6 +393,8 @@ function build(){
 
 $('t3').onclick=()=>{const again=cur===3;tab(3);if(again||!playing)home()};
 window.latihanOpen=()=>{if(!playing)home()};
+/* tombol "Latih daftar ini" */
+window.latihanSumber=id=>{data.src='d:'+id;save();playing=false;tab(3);home()};
 /* gabungkan progres dari berkas cadangan dengan yang sudah ada */
 window.latihanMuat=d=>{
   if(!d||typeof d!=='object')return;

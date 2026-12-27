@@ -199,7 +199,7 @@ const english=h=>h.lang==='la'?h.english:h.en.map(x=>x[1]).join('; ');
 const short=h=>indoWords(h).slice(0,3).join(', ')||english(h).slice(0,70);
 const enLink=text=>text.split(/([A-Za-z][A-Za-z'-]{2,})/).map((p,i)=>i%2?el('button',{type:'button',class:'tw',on:()=>lookup(p,{lang:'en'})},p):p);
 function say(h){return Baca.sayBtn(h.word,h.lang==='la'?'it':h.lang)}
-function fav(h){return star(h.word+' · '+NAME[h.lang],indoWords(h).slice(0,4).join(', ')||english(h).slice(0,200),english(h).slice(0,200),h.lang)}
+function fav(h){const a=[h.word+' · '+NAME[h.lang],indoWords(h).slice(0,4).join(', ')||english(h).slice(0,200),english(h).slice(0,200),h.lang];return[star(...a),daftarBtn(...a)]}
 
 /* kartu lengkap satu kata */
 function card(h){

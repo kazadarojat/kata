@@ -168,6 +168,19 @@ body{overflow-x:hidden}
   .mode:not(:disabled):active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
 }
 [hidden]{display:none!important}
+.dft{flex:none;font-size:13px;padding:0 9px}.dft[aria-pressed=true]{background:var(--mint)}
+#pilih{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;background:rgba(23,35,63,.45)}
+#pilih .in{width:100%;max-width:560px;max-height:82vh;overflow-y:auto;margin:0 auto;padding:14px;background:var(--bg);border-top:3px solid var(--ink)}
+#pilih h2{min-width:0;overflow-wrap:anywhere}
+.pick{display:flex;gap:10px;width:100%;margin:7px 0;padding:12px;text-align:left}.pick b{flex:none;width:18px}.pick span{min-width:0;overflow-wrap:anywhere}
+.pick[aria-pressed=true]{background:var(--mint)}
+.baru{display:flex;gap:8px;margin-top:10px}.baru .filter{flex:1;width:auto;min-width:0}.baru button{flex:none;padding:0 16px}
+.head{flex-wrap:wrap}.head>h1,.head>h2{flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere}.head .acts{margin-left:auto}
+.koleksi{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}.koleksi button{max-width:100%;overflow-wrap:anywhere;font-size:14px;padding:8px 11px}
+.koleksi button[aria-pressed=true]{background:var(--blue)}
+.lab.sek{margin-top:18px}
+.akar p{margin:8px 0 6px}
+.akar b{font:700 17px 'Lexend',sans-serif}
 </style>
 </head>
 <body>
@@ -198,12 +211,14 @@ body{overflow-x:hidden}
     </div>
   </main>
   <main id="favp" hidden>
-    <input class="filter" id="ff" placeholder="Cari di favorit…" aria-label="Cari di favorit">
+    <div id="koleksi"></div>
+    <input class="filter" id="ff" placeholder="Cari di daftar ini…" aria-label="Cari di daftar ini">
     <div id="addfav"></div>
     <p class="note" id="favstat"></p>
     <div id="favlist"></div>
-    <div class="row"><button type="button" id="exp">Cadangkan favorit</button><button type="button" id="imp">Pulihkan</button></div>
+    <div class="row"><button type="button" id="exp">Cadangkan</button><button type="button" id="imp">Pulihkan</button></div>
     <input type="file" id="file" accept=".json,application/json" hidden>
+    <div id="catatan"></div>
   </main>
   <main id="latp" hidden></main>
   <footer>
@@ -267,11 +282,11 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 <nav>
   <button id="t1" aria-selected="true">Cari</button>
   <button id="t3" aria-selected="false">Latihan</button>
-  <button id="t2" aria-selected="false">★ Favorit <span id="n"></span></button>
+  <button id="t2" aria-selected="false">★ Daftar <span id="n"></span></button>
 </nav>
 <script>
 const $=i=>document.getElementById(i);
-const CACHE='katakilat-909b570a';
+const CACHE='katakilat-2b11adfe';
 const KB='https://kbbi.kemendikdasmen.go.id/entri/';
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==='on')e.onclick=v;else if(k==='class')e.className=v;else e.setAttribute(k,v)}for(const c of kids.flat(Infinity)){if(c!==null&&c!==undefined&&c!==false)e.append(c)}return e}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -359,9 +374,9 @@ const norm=s=>s.normalize('NFC').toLowerCase().replace(/[’‘]/g,"'").replace(
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ß/g,'ss');
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,3500)}
 
-/* arti cepat: kamus Inggris-Indonesia (e[3]) didahulukan karena lebih rapi, Wordnet Bahasa melengkapi */
+/* arti cepat: e[4] sudah dipilih saat data dibangun (gabungan dua kamus, yang umum di Indonesia didahulukan) */
 const terms=t=>String(t).split(/[,;](?![^(]*\))/).map(x=>x.trim()).filter(x=>x&&!/[()]/.test(x));
-function quickOf(e){const s=e[2],d=e[3]||[],out=[];
+function quickOf(e){if(e[4]?.length)return e[4];const s=e[2],d=e[3]||[],out=[];
   const add=(l,n)=>{let k=0;for(const x of l){if(k>=n||out.length>=4)break;if(!out.includes(x)){out.push(x);k++}}};
   if(d.length){add(terms(d[0][1]),2);const other=d.find(r=>r[0]!==d[0][0]);if(other)add(terms(other[1]),1);if(d[1])add(terms(d[1][1]),1)}
   if(out.length){if(out.length<2)add(s.slice(0,2).flatMap(x=>x[5]),1);return out}
@@ -375,8 +390,12 @@ const kb=w=>el('a',{class:'kb',href:KB+encodeURIComponent(w),target:'_blank',rel
 const chip=w=>el('button',{class:'chip',type:'button',on:()=>lookup(w)},w);
 /* kalimat asal kata yang sedang dibuka dari Baca kalimat: {k: kalimat, f: bentuk yang muncul di situ} */
 let konteks=null;
-function star(word,arti,def,src,ctx=konteks){const b=el('button',{class:'star',type:'button','data-w':word,'aria-label':'Favoritkan '+word},'☆');b.onclick=()=>toggle({w:word,arti,def,src,...ctx});paint(b);return b}
-function paint(b){const on=favs.has(b.dataset.w);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',on)}
+function star(word,arti,def,src,ctx=konteks){const b=el('button',{class:'star',type:'button','data-w':word,'aria-label':'Favoritkan '+word},'☆');b.onclick=()=>toggle({w:word,arti,def,src,...ctx,s:1});paint(b);return b}
+/* masukkan ke daftar buatan sendiri (Akademik, Reverse1999, ...) */
+function daftarBtn(word,arti,def,src,ctx=konteks){const b=el('button',{class:'dft',type:'button','data-w':word,'aria-label':'Simpan '+word+' ke daftar'},'＋ Daftar');b.onclick=()=>pilih({w:word,arti,def,src,...ctx});paint(b);return b}
+function paint(b){
+  const list=b.classList.contains('dft'),on=list?inLists(b.dataset.w).length>0:starred(b.dataset.w);
+  b.textContent=list?(on?'✓ Daftar':'＋ Daftar'):on?'★':'☆';b.setAttribute('aria-pressed',on)}
 function senseEl(s){const[pos,def,ex,syn,ant,ids,idd]=s;return el('div',{class:'sense'},
   el('p',{},el('span',{class:'pos '+pos},pos),def),
   idd?el('p',{class:'sub'},el('b',{},'Definisi Indonesia: '),idd):null,
@@ -386,7 +405,7 @@ function senseEl(s){const[pos,def,ex,syn,ant,ids,idd]=s;return el('div',{class:'
   ant.length?el('p',{class:'sub'},'Lawan kata: ',ant.map(w=>el('button',{class:'link',type:'button',on:()=>lookup(w)},w))):null)}
 function entryEls(e){const[w,,all,extra]=e,q=quickOf(e),first=defOf(e),s=all.filter(x=>x[1]);
   const head=el('div',{class:'card quick'},
-    el('div',{class:'head'},el('h1',{},w),el('div',{class:'acts'},Baca.sayBtn(w),star(w,q.join(', '),first,'kamus'))),
+    el('div',{class:'head'},el('h1',{},w),el('div',{class:'acts'},Baca.sayBtn(w),star(w,q.join(', '),first,'kamus'),daftarBtn(w,q.join(', '),first,'kamus'))),
     q.length?[el('div',{class:'lab'},'Arti cepat (ketuk untuk cek KBBI)'),el('div',{class:'words'},q.map(kb))]:el('p',{class:'lab'},'Belum ada padanan Indonesia. Definisi Inggrisnya:'),
     first?el('p',{class:'sub'},first):null);
   const enid=extra?el('div',{class:'card'},el('div',{class:'lab'},'Arti menurut jenis kata'),extra.map(([p,t,hint])=>el('p',{class:'sub idn'},el('span',{class:'pos '+p},p),el('b',{},t),hint?el('small',{},' · '+hint):null))):null;
@@ -394,6 +413,16 @@ function entryEls(e){const[w,,all,extra]=e,q=quickOf(e),first=defOf(e),s=all.fil
   const list=el('div',{class:'card'},el('div',{class:'lab'},'Definisi'),s.slice(0,3).map(senseEl));
   if(s.length>3){const more=el('button',{type:'button'},'Tampilkan '+(s.length-3)+' arti lagi');more.onclick=()=>{more.replaceWith(...s.slice(3).map(senseEl))};list.append(more)}
   return[head,enid,syn.length?el('div',{class:'card'},el('div',{class:'lab'},'Sinonim'),el('div',{class:'words'},syn.map(chip))):null,s.length?list:null]}
+
+/* ---------- akar kata Latin/Yunani: hanya kata yang terdaftar, bukan tebakan dari awalan ---------- */
+let akarP;
+const akar=()=>akarP||=json('akar.json').catch(e=>{akarP=null;throw e});
+async function akarCard(w){
+  const l=(await akar().catch(()=>[])).filter(x=>x[3].includes(w));
+  if(!l.length)return null;
+  return el('div',{class:'card akar'},el('div',{class:'lab'},'Akar kata · ringkasan Claude (AI)'),
+    l.map(([r,asal,arti,kata])=>[el('p',{},el('b',{},r),' '+asal+': '+arti),el('div',{class:'words'},kata.filter(x=>x!==w).slice(0,8).map(chip))]));
+}
 
 /* ---------- cari ---------- */
 const LANG={Prancis:'fr',Jerman:'de',Latin:'la'};
@@ -403,10 +432,22 @@ async function lookup(raw,opt={}){
   const tag=String(raw).match(/^(.*) · (Prancis|Jerman|Latin)$/);
   if(tag){raw=tag[1];opt={...opt,lang:LANG[tag[2]]}}
   const w=norm(raw);if(!w)return;
-  if(w.split(' ').length>4)return Baca.show(raw);
+  /* kalimat dibuka di Baca kalimat, kecuali memang frasa atau idiom yang dikenal */
+  const idm=w.includes(' ')?await Baca.idiomPenuh(w).catch(()=>null):null;
+  if(w.split(' ').length>4&&!idm)return Baca.show(raw);
+  const hitung=!opt.back&&!opt.edit&&!opt.diam;
   const my=++seq;tab(1);konteks=opt.ctx||null;$('q').value=w;$('clr').hidden=false;$('sug').hidden=true;$('start').hidden=true;$('q').blur();scrollTo(0,0);
   $('out').replaceChildren(el('p',{class:'note'},'Mencari…'));
   try{
+    if(idm&&!favs.get(w)&&!(await find(w))){
+      if(my!==seq)return;
+      const out=[];
+      if(opt.back)out.push(Baca.back());
+      if(idm.arti)out.push(Baca.idiomCard(idm,opt.ctx));
+      if(idm.e)out.push(...entryEls(idm.e));
+      $('out').replaceChildren(...out.flat().filter(Boolean));
+      remember(idm.k);if(hitung)catat(idm.k,false,idm.arti||quickOf(idm.e).slice(0,3).join(', '));
+      return}
     const plain=fold(w),otherP=Bahasa.search(w),direct=await find(w);
     const e=direct||(plain!==w?await find(plain):null),b=await bases(plain),other=await otherP;if(my!==seq)return;
     other.sort((x,y)=>rank(y,opt.lang,w)-rank(x,opt.lang,w));
@@ -435,12 +476,14 @@ async function lookup(raw,opt={}){
         const more=el('button',{type:'button',class:'wide'},'Lihat arti lain di kamus');
         more.onclick=()=>more.replaceWith(...entryEls(main).filter(Boolean));out.push(more);
       }else out.push(...entryEls(main));
+      const ak=await akarCard(main[0]);if(my!==seq)return;
+      if(ak){const i=out.findIndex(x=>x?.classList?.contains('quick'));out.splice(i<0?out.length:i+1,0,ak)}
       /* salah ketik yang dikoreksi: bahasa lain ditaruh paling atas; selain itu di bawah arti cepat */
       if(other.length){const i=out.findIndex(x=>x?.classList?.contains('quick'));out.splice(fix.length?0:i<0?out.length:i+1,0,Bahasa.rowsFor(other))}
       const others=b.filter(x=>x!==main);
       if(others.length)out.push(el('p',{class:'note'},'Lihat juga bentuk dasar: ',others.map(x=>chip(x[0]))));
       if(!own)out.push(Baca.addBtn(main[0],quickOf(main).join(', '),'＋ Tambah catatanmu','wide'));
-      out.push(similar);remember(main[0]);
+      out.push(similar);remember(main[0]);if(hitung)catat(main[0],false,quickOf(main).slice(0,3).join(', '));
     }else if(other.length){
       if(!foreign&&!fw)out.push(el('p',{class:'note'},'“'+w+'” tidak ada di kamus Inggris.'));
       out.push(Bahasa.group(other[0]));
@@ -448,8 +491,9 @@ async function lookup(raw,opt={}){
       if(foreign&&(e||b[0]))out.push(el('button',{type:'button',class:'wide',on:()=>lookup(w,{lang:'en'})},'Lihat arti Inggrisnya'));
       if(fix.length)out.push(el('div',{class:'card typo'},el('div',{class:'lab'},'Atau maksudmu kata Inggris:'),el('div',{class:'words'},fix.map(x=>chip(x.w)))));
       if(!own)out.push(Baca.addBtn(w,Bahasa.short(other[0].hits[0]),'＋ Tambah catatanmu','wide'));
-      remember(w);
+      remember(w);if(hitung)catat(w,false,Bahasa.short(other[0].hits[0]));
     }else if(!own&&!fw){
+      if(hitung)catat(w,true);
       const parts=await Bahasa.compound(w).catch(()=>null);if(my!==seq)return;
       if(parts)out.push(Bahasa.compoundCard(w,parts));
       out.push(el('div',{class:'card'},el('p',{},el('b',{},'“'+w+'” tidak ada di kamus.'),' Tulis sendiri artinya, atau buka Wiktionary saat online.')),
@@ -501,13 +545,76 @@ let hist=store.get('katakilat.hist',[]);
 function remember(w){hist=[w,...hist.filter(x=>x!==w)].slice(0,12);store.set('katakilat.hist',hist);drawHist()}
 function drawHist(){$('hist').replaceChildren(...(hist.length?[el('div',{class:'lab'},'Terakhir dicari'),el('div',{class:'words'},hist.map(chip))]:[]))}
 
-/* ---------- favorit ---------- */
+/* ---------- simpanan: favorit dan daftar buatan sendiri ---------- */
+/* favs memuat semua kata tersimpan. d = daftar yang memuatnya; s:0 = hanya di daftar, bukan favorit */
 const favs=new Map(store.get('katakilat.fav',[]).map(f=>[f.w,f]));
-function saveLocal(){store.set('katakilat.fav',[...favs.values()])}
+const lists=new Map(store.get('katakilat.daftar',[]).map(l=>[l.id,l]));
+function saveLocal(){store.set('katakilat.fav',[...favs.values()]);store.set('katakilat.daftar',[...lists.values()])}
 function commit(){saveLocal();draw()}
-function put(f){const item={w:f.w.slice(0,500),arti:String(f.arti||'').slice(0,800),def:String(f.def||'').slice(0,800),src:f.src,t:Date.now()};
+const starred=w=>{const f=favs.get(w);return!!f&&f.s!==0};
+const inLists=w=>(favs.get(w)?.d||[]).filter(id=>lists.has(id));
+const sortedLists=()=>[...lists.values()].sort((a,b)=>a.t-b.t);
+const listNames=item=>(item.d||[]).map(id=>lists.get(id)?.name).filter(Boolean).join(', ');
+function put(f){const old=favs.get(f.w),item={w:f.w.slice(0,500),arti:String(f.arti||'').slice(0,800),def:String(f.def||'').slice(0,800),src:f.src,t:Date.now()};
   const k=String(f.k||'').trim().slice(0,320);if(k){item.k=k;if(f.f)item.f=String(f.f).slice(0,80)}
+  const d=f.d??old?.d;if(d?.length){item.d=[...d];if((f.s??old?.s)===0)item.s=0}
   favs.set(f.w,item);commit(f.w,item)}
+/* ubah keanggotaan tanpa menggeser urutan; kata yang tidak lagi ada di mana pun dibuang */
+function simpan(item){
+  if(!item.d?.length){delete item.d;if(item.s===0){favs.delete(item.w);return commit(item.w,null)}}
+  if(item.s!==0)delete item.s;
+  favs.set(item.w,item);commit(item.w,item)}
+/* catatan buatan sendiri tidak bisa hilang hanya dengan satu ketukan */
+function yakin(item){
+  if(item.src!=='sendiri'||yakin.ask===item.w){yakin.ask=null;return true}
+  yakin.ask=item.w;setTimeout(()=>yakin.ask=null,3500);toast('Ini catatan buatanmu. Ketuk sekali lagi untuk menghapus.');return false}
+function masukkan(f,id){
+  const old=favs.get(f.w);
+  if(!old)return put({...f,d:[id],s:0});
+  if(!old.d?.includes(id))simpan({...old,d:[...inLists(f.w),id]})}
+function keluarkan(w,id){
+  const old=favs.get(w);if(!old)return;
+  const d=inLists(w).filter(x=>x!==id);
+  if(!d.length&&old.s===0&&!yakin(old))return;
+  simpan({...old,d})}
+const rapikan=n=>String(n||'').replace(/\s+/g,' ').trim().slice(0,30);
+const cariDaftar=n=>sortedLists().find(l=>l.name.toLowerCase()===n.toLowerCase());
+const idBaru=()=>'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function simpanDaftar(l){lists.set(l.id,l);commit('§'+l.id,{list:l.id,name:l.name,t:l.t})}
+function buatDaftar(name){
+  name=rapikan(name);
+  if(!name){toast('Isi nama daftarnya dulu.');return null}
+  if(name.toLowerCase()==='favorit'){toast('“Favorit” sudah ada.');return null}
+  const old=cariDaftar(name);if(old)return old.id;
+  if(lists.size>=30){toast('Maksimal 30 daftar.');return null}
+  const id=idBaru();simpanDaftar({id,name,t:Date.now()});return id}
+/* catatan sendiri yang hanya ada di daftar itu dipindah ke Favorit, tidak ikut terhapus */
+function hapusDaftar(id){
+  let pindah=0;
+  for(const f of[...favs.values()])if(f.d?.includes(id)){
+    const x={...f,d:f.d.filter(i=>i!==id&&lists.has(i))};
+    if(!x.d.length&&x.s===0&&x.src==='sendiri'){delete x.s;pindah++}
+    simpan(x)}
+  lists.delete(id);commit('§'+id,null);return pindah}
+/* cadangan: favorit, daftar, dan progres latihan */
+const cadangan=()=>({v:3,fav:[...favs.values()],daftar:sortedLists(),latih:store.get('katakilat.latih',null)});
+function pulihkan(j){
+  const l=Array.isArray(j)?j:j?.fav;if(!Array.isArray(l))throw 0;
+  /* daftar dengan nama sama digabung */
+  const peta=new Map();
+  for(const d of Array.isArray(j?.daftar)?j.daftar:[]){
+    const name=rapikan(d?.name);if(!name||typeof d.id!=='string')continue;
+    const ada=cariDaftar(name),id=ada?ada.id:lists.has(d.id)?idBaru():d.id;
+    if(!ada)lists.set(id,{id,name,t:Number(d.t)||Date.now()});
+    peta.set(d.id,id)}
+  let n=0;
+  for(const x of l){
+    if(!x||typeof x.w!=='string')continue;
+    const old=favs.get(x.w),d=[...new Set([...(old?.d||[]),...(Array.isArray(x.d)?x.d.map(i=>peta.get(i)):[])])].filter(i=>lists.has(i));
+    const item={w:x.w,arti:String(x.arti||''),def:String(x.def||''),src:String(x.src||'kamus'),t:Number(x.t)||Date.now(),...(x.k?{k:String(x.k).slice(0,320),f:String(x.f||'').slice(0,80)}:{})};
+    if(d.length){item.d=d;if(x.s===0&&!(old&&old.s!==0))item.s=0}
+    favs.set(x.w,item);n++}
+  window.latihanMuat?.(j?.latih);saveLocal();draw();return n}
 /* tambah atau ubah kalimat contoh sebuah favorit */
 function editKalimat(x,row){
   if(row.nextElementSibling?.classList.contains('kedit'))return row.nextElementSibling.remove();
@@ -515,42 +622,173 @@ function editKalimat(x,row){
   const box=el('div',{class:'card kedit'},t,el('button',{type:'button',class:'wide',on:()=>{put({...x,k:t.value,f:x.f});toast(t.value.trim()?'Kalimat disimpan.':'Kalimat dihapus.')}},'Simpan kalimat'));
   row.after(box);t.focus();
 }
+/* tombol ☆ */
 function toggle(f){
   const old=favs.get(f.w);
   if(!old)return put(f);
-  /* catatan buatan sendiri tidak bisa hilang hanya dengan satu ketukan */
-  if(old.src==='sendiri'&&toggle.ask!==f.w){toggle.ask=f.w;setTimeout(()=>toggle.ask=null,3500);return toast('Ini catatan buatanmu. Ketuk sekali lagi untuk menghapus.')}
-  toggle.ask=null;favs.delete(f.w);commit(f.w,null)}
+  if(old.s===0)return simpan({...old,...(f.k?{k:f.k,f:f.f}:{}),s:1});
+  if(inLists(f.w).length){simpan({...old,s:0});return toast('Keluar dari Favorit, masih ada di daftar '+listNames(old)+'.')}
+  if(yakin(old)){favs.delete(f.w);commit(f.w,null)}}
+
+/* ---------- pilih daftar ---------- */
+function pilih(f){
+  $('pilih')?.remove();
+  const box=el('div',{id:'pilih',role:'dialog','aria-modal':'true','aria-label':'Simpan ke daftar'});
+  const tutup=()=>box.remove();
+  const isi=()=>{
+    const baris=(label,on,fn)=>el('button',{type:'button',class:'pick','aria-pressed':String(on),on:()=>{fn();isi()}},el('b',{},on?'✓':''),el('span',{},label));
+    const nama=el('input',{class:'filter',placeholder:'Nama daftar baru','aria-label':'Nama daftar baru',maxlength:'30',autocomplete:'off'});
+    const buat=n=>{const id=buatDaftar(n);if(id){masukkan(f,id);isi()}};
+    const form=el('form',{class:'baru'},nama,el('button',{type:'submit',class:'yes'},'Buat'));
+    form.onsubmit=e=>{e.preventDefault();buat(nama.value)};
+    const saran=['Akademik','Reverse1999'].filter(n=>!cariDaftar(n));
+    box.replaceChildren(el('div',{class:'in'},
+      el('div',{class:'head'},el('h2',{},f.w),el('button',{type:'button','aria-label':'Tutup',on:tutup},'✕')),
+      el('div',{class:'lab'},'Simpan ke'),
+      baris('★ Favorit',starred(f.w),()=>toggle({...f,s:1})),
+      sortedLists().map(l=>{const on=inLists(f.w).includes(l.id);return baris(l.name,on,()=>on?keluarkan(f.w,l.id):masukkan(f,l.id))}),
+      saran.length?el('div',{class:'words'},saran.map(n=>el('button',{type:'button',class:'chip',on:()=>buat(n)},'＋ '+n))):null,
+      form,
+      el('button',{type:'button',class:'wide',on:tutup},'Selesai')));
+  };
+  box.onclick=e=>{if(e.target===box)tutup()};
+  isi();document.body.append(box);
+}
+addEventListener('keydown',e=>{if(e.key==='Escape')$('pilih')?.remove()});
+
+/* ---------- tab Daftar ---------- */
+let lihat=store.get('katakilat.lihat','fav'),formDaftar=null;
+const dibuka=()=>lists.has(lihat)?lihat:'fav';
+const isiKoleksi=id=>[...favs.values()].filter(f=>id==='fav'?f.s!==0:f.d?.includes(id));
+function buka(id){lihat=id;formDaftar=null;store.set('katakilat.lihat',id);draw()}
+function drawKoleksi(){
+  const box=$('koleksi'),v=dibuka();
+  /* jangan gambar ulang saat nama daftar sedang diketik */
+  if(box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  const tombol=(id,label)=>el('button',{type:'button','aria-pressed':String(v===id),on:()=>buka(id)},label+' ('+isiKoleksi(id).length+')');
+  const kids=[el('div',{class:'koleksi'},tombol('fav','★ Favorit'),sortedLists().map(l=>tombol(l.id,l.name)),
+    el('button',{type:'button',on:()=>{formDaftar=formDaftar==='baru'?null:'baru';draw()}},'＋ Daftar baru'))];
+  if(formDaftar){
+    const ganti=formDaftar==='ganti'&&v!=='fav';
+    const nama=el('input',{class:'filter',placeholder:'Misal: Akademik, Reverse1999','aria-label':'Nama daftar',maxlength:'30',autocomplete:'off'});
+    if(ganti)nama.value=lists.get(v).name;
+    const form=el('form',{class:'baru'},nama,el('button',{type:'submit',class:'yes'},ganti?'Simpan':'Buat'));
+    form.onsubmit=e=>{
+      e.preventDefault();const n=rapikan(nama.value);
+      if(ganti){
+        const lain=n&&cariDaftar(n);
+        if(!n||n.toLowerCase()==='favorit'||(lain&&lain.id!==v))return toast('Pakai nama lain.');
+        nama.blur();formDaftar=null;simpanDaftar({...lists.get(v),name:n});
+      }else{const id=buatDaftar(n);if(id){nama.blur();buka(id)}}
+    };
+    kids.push(form);
+  }else if(v!=='fav'){
+    kids.push(el('div',{class:'duo'},
+      el('button',{type:'button',class:'yes',on:()=>window.latihanSumber?.(v)},'Latih daftar ini'),
+      el('button',{type:'button',on:()=>{formDaftar='ganti';draw()}},'Ganti nama'),
+      el('button',{type:'button',on:()=>{
+        if(hapusDaftar.ask!==v){
+          hapusDaftar.ask=v;setTimeout(()=>hapusDaftar.ask=null,4000);
+          const n=isiKoleksi(v).filter(f=>f.s===0&&inLists(f.w).length===1&&f.src!=='sendiri').length;
+          return toast('Ketuk sekali lagi untuk menghapus daftar ini'+(n?' beserta '+n+' kata yang hanya ada di sini':'')+'.')}
+        hapusDaftar.ask=null;const pindah=hapusDaftar(v);
+        toast('Daftar dihapus.'+(pindah?' '+pindah+' catatanmu dipindah ke Favorit.':''));buka('fav')}},'Hapus daftar')));
+  }
+  box.replaceChildren(...kids);
+  if(formDaftar)box.querySelector('input').focus();
+}
 function draw(){
   $('n').textContent=favs.size||'';
-  document.querySelectorAll('.star').forEach(paint);
+  document.querySelectorAll('.star,.dft').forEach(paint);
   $('favstat').textContent='Tersimpan di HP ini saja. Cadangkan sesekali supaya tidak hilang.';
-  const f=$('ff').value.toLowerCase();
-  const l=[...favs.values()].sort((a,b)=>b.t-a.t).filter(x=>(x.w+' '+x.arti+' '+(x.k||'')).toLowerCase().includes(f));
+  drawKoleksi();
+  const v=dibuka(),semua=isiKoleksi(v),f=$('ff').value.toLowerCase();
+  const l=semua.sort((a,b)=>b.t-a.t).filter(x=>(x.w+' '+x.arti+' '+(x.k||'')).toLowerCase().includes(f));
   $('favlist').replaceChildren(...(l.length?l.map(x=>el('div',{class:'fav'},
-    el('button',{class:'open',type:'button',on:()=>lookup(x.w)},el('b',{},x.w),(x.arti||x.def)+(x.src==='sendiri'?' (catatanmu)':''),x.k?el('small',{class:'ctx'},'“'+x.k+'”'):null),
+    el('button',{class:'open',type:'button',on:()=>lookup(x.w,{diam:true})},el('b',{},x.w),(x.arti||x.def)+(x.src==='sendiri'?' (catatanmu)':''),x.k?el('small',{class:'ctx'},'“'+x.k+'”'):null),
     el('button',{class:'kbtn',type:'button','aria-label':'Kalimat contoh untuk '+x.w,on:e=>editKalimat(x,e.currentTarget.parentNode)},'“ ”'),
-    el('button',{class:'del',type:'button','aria-label':'Hapus '+x.w,on:()=>toggle(x)},'×'))):[el('p',{class:'note'},favs.size?'Tidak ada yang cocok.':'Belum ada favorit. Ketuk ☆ di hasil pencarian.')]))}
+    el('button',{class:'kbtn',type:'button','aria-label':'Atur daftar untuk '+x.w,on:()=>pilih(x)},'＋'),
+    el('button',{class:'del',type:'button','aria-label':(v==='fav'?'Hapus ':'Keluarkan dari daftar: ')+x.w,on:()=>v==='fav'?toggle(x):keluarkan(x.w,v)},'×')))
+    :[el('p',{class:'note'},semua.length?'Tidak ada yang cocok.':v==='fav'?'Belum ada favorit. Ketuk ☆ di hasil pencarian.':'Daftar ini masih kosong. Ketuk “＋ Daftar” di hasil pencarian.')]));
+  drawCatatan();
+}
+
+/* ---------- catatan pencarian: hanya di perangkat ini ---------- */
+/* kata -> [berapa kali, terakhir, tidak ditemukan, arti] */
+let dicari=store.get('katakilat.cari',{});
+const punya=w=>Object.prototype.hasOwnProperty.call(dicari,w);
+function catat(w,hilang,arti){
+  const now=Date.now(),e=punya(w)?dicari[w]:null;
+  /* ketukan beruntun pada kata yang sama dihitung sekali */
+  dicari[w]=[e?e[0]+(now-e[1]<60000?0:1):1,now,hilang?1:0,String(arti||'').slice(0,120)];
+  const keys=Object.keys(dicari);
+  if(keys.length>300){keys.sort((a,b)=>dicari[a][1]-dicari[b][1]);for(const k of keys.slice(0,keys.length-300))delete dicari[k]}
+  store.set('katakilat.cari',dicari);
+}
+function buang(w){delete dicari[w];store.set('katakilat.cari',dicari);drawCatatan()}
+function drawCatatan(){
+  if(dibuka()!=='fav')return $('catatan').replaceChildren();
+  const all=Object.entries(dicari).filter(([w])=>!favs.has(w));
+  const sering=all.filter(([,e])=>!e[2]&&e[0]>=2).sort((a,b)=>b[1][0]-a[1][0]||b[1][1]-a[1][1]).slice(0,15);
+  const hilang=all.filter(([,e])=>e[2]).sort((a,b)=>b[1][1]-a[1][1]).slice(0,30);
+  const baris=(w,isi,tambah)=>el('div',{class:'fav'},
+    el('button',{class:'open',type:'button',on:()=>lookup(w,{diam:true})},el('b',{},w),isi),
+    tambah,
+    el('button',{class:'del',type:'button','aria-label':'Buang '+w+' dari catatan',on:()=>buang(w)},'×'));
+  $('catatan').replaceChildren(...[
+    sering.length?el('div',{class:'lab sek'},'Sering dicari, belum disimpan'):null,
+    ...sering.map(([w,e])=>baris(w,e[0]+'× · '+e[3],el('button',{class:'kbtn',type:'button','aria-label':'Simpan '+w,on:()=>pilih({w,arti:e[3],def:'',src:'kamus'})},'＋'))),
+    hilang.length?el('div',{class:'lab sek'},'Tidak ada di kamus'):null,
+    ...hilang.map(([w,e])=>baris(w,e[0]+'× dicari. Ketuk untuk menulis artinya.')),
+    hilang.length?el('button',{type:'button',class:'wide',on:async()=>{
+      const teks=hilang.map(x=>x[0]).join('\n');
+      try{await navigator.clipboard.writeText(teks);toast(hilang.length+' kata disalin.')}catch{toast('Tidak bisa menyalin di tampilan ini.')}}},'Salin daftar kata ini'):null
+  ].filter(Boolean));
+}
 $('ff').addEventListener('input',draw);
 /* ---------- tab ---------- */
 let cur=1;
-function tab(n){cur=n;if(n!==1)konteks=null;if(typeof Baca!=='undefined')Baca.close();$('cari').hidden=n!==1;$('favp').hidden=n!==2;$('latp').hidden=n!==3;document.querySelector('footer').hidden=n===3;$('t3').setAttribute('aria-selected',n===3);$('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2)}
+function tab(n){cur=n;if(n!==1)konteks=null;if(typeof Baca!=='undefined')Baca.close();$('pilih')?.remove();$('cari').hidden=n!==1;$('favp').hidden=n!==2;$('latp').hidden=n!==3;document.querySelector('footer').hidden=n===3;$('t3').setAttribute('aria-selected',n===3);$('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2)}
 $('t1').onclick=()=>{if(cur===1){$('q').focus()}else tab(1)};
 $('t2').onclick=()=>{tab(2);draw()};
 drawHist();draw();
 starts().catch(()=>{});exc().catch(()=>{});setTimeout(()=>vocab().catch(()=>{}),800);
 /* ---------- cadangan favorit dan progres ---------- */
-$('exp').onclick=()=>{const latih=store.get('katakilat.latih',null);if(!favs.size&&!latih)return toast('Belum ada yang bisa dicadangkan.');const a=el('a',{download:'katakilat-favorit.json',href:URL.createObjectURL(new Blob([JSON.stringify({v:2,fav:[...favs.values()],latih})],{type:'application/json'}))});document.body.append(a);a.click();a.remove()};
+$('exp').onclick=()=>{const j=cadangan();if(!favs.size&&!lists.size&&!j.latih)return toast('Belum ada yang bisa dicadangkan.');const a=el('a',{download:'katakilat-favorit.json',href:URL.createObjectURL(new Blob([JSON.stringify(j)],{type:'application/json'}))});document.body.append(a);a.click();a.remove()};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async()=>{try{const j=JSON.parse(await $('file').files[0].text()),l=Array.isArray(j)?j:j?.fav;if(!Array.isArray(l))throw 0;window.latihanMuat?.(j.latih);let n=0;for(const x of l)if(x&&typeof x.w==='string'){favs.set(x.w,{w:x.w,arti:String(x.arti||''),def:String(x.def||''),src:String(x.src||'kamus'),t:Number(x.t)||Date.now(),...(x.k?{k:String(x.k).slice(0,320),f:String(x.f||'').slice(0,80)}:{})});n++}saveLocal();draw();toast(n+' kata dipulihkan.')}catch{toast('Berkas cadangan tidak terbaca.')}$('file').value=''};
+$('file').onchange=async()=>{try{toast(pulihkan(JSON.parse(await $('file').files[0].text()))+' kata dipulihkan.')}catch{toast('Berkas cadangan tidak terbaca.')}$('file').value=''};
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(a&&!navigator.onLine){e.preventDefault();toast('KBBI dan Wiktionary butuh internet.')}});
 
 /* ---------- unduh untuk offline ---------- */
+/* versi baru diunduh di belakang layar; baru dipakai setelah tombol "Muat ulang" ditekan */
+let versiBaru=null,diminta=false;
+function say(t,ok){if(versiBaru)return;const box=$('off');box.textContent=t;box.classList.toggle('ok',!!ok)}
+function tawarkan(w){
+  versiBaru=w||true;const box=$('off');box.classList.remove('ok');
+  box.replaceChildren('Versi baru siap',el('button',{type:'button',on:()=>{
+    diminta=true;box.textContent='Memuat ulang…';
+    if(w&&w.state!=='activated'&&w.state!=='redundant')w.postMessage('ganti');else location.reload()}},'Muat ulang'));
+}
+function pantau(reg){
+  const sw=navigator.serviceWorker,lama=!!sw.controller;
+  const ikuti=w=>{if(!w)return;
+    const cek=()=>{
+      if(w.state==='installed'&&sw.controller&&reg.waiting===w)tawarkan(w);
+      else if(w.state==='redundant'&&!versiBaru)say('✓ Siap offline',true)};
+    w.addEventListener('statechange',cek);cek()};
+  ikuti(reg.installing);if(reg.waiting&&sw.controller)tawarkan(reg.waiting);
+  reg.addEventListener('updatefound',()=>ikuti(reg.installing));
+  sw.addEventListener('message',e=>{if(e.data?.t==='unduh')say('Mengunduh pembaruan '+e.data.p+'%')});
+  sw.addEventListener('controllerchange',()=>{if(diminta)location.reload();else if(lama)tawarkan()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+}
 async function prepare(){
-  const box=$('off'),say=(t,ok)=>{box.textContent=t;box.classList.toggle('ok',!!ok)};
+  const box=$('off');
   if(!('serviceWorker' in navigator)||!window.caches)return say('Offline tidak didukung di sini');
   try{
-    await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    const reg=await navigator.serviceWorker.register('sw.js');
+    if(!prepare.dipantau){prepare.dipantau=true;pantau(reg)}
+    await navigator.serviceWorker.ready;
     navigator.storage?.persist?.().catch(()=>{});
     const c=await caches.open(CACHE);
     const all=[...Array((await starts()).length).keys()].map(i=>'d/'+i+'.json').concat('l/files.json',await Bahasa.files()),total=all.length;
@@ -561,7 +799,7 @@ async function prepare(){
     await Promise.all([work(),work(),work(),work()]);
     say('✓ Siap offline',true);
   }catch{
-    say('Unduhan belum selesai');box.append(el('button',{type:'button',on:prepare},'Ulangi'));
+    say('Unduhan belum selesai');if(!versiBaru)box.append(el('button',{type:'button',on:prepare},'Ulangi'));
   }
 }
 prepare();

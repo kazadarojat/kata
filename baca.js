@@ -299,12 +299,12 @@ function form(word,arti,note,done){
   const ik=el('textarea',{class:'filter',rows:'2',maxlength:'320',placeholder:'Kalimat tempat kamu menemukannya (boleh kosong)','aria-label':'Kalimat contoh'});ik.value=old?.k||ctx?.k||'';
   const f=el('form',{class:'card form'},el('div',{class:'lab'},lock?'Ubah catatan':'Kata buatan sendiri'),iw,ia,inote,ik,
     el('div',{class:'duo'},el('button',{type:'button',on:()=>done(null)},'Batal'),el('button',{class:'yes',type:'submit'},'Simpan')),
-    el('p',{class:'note'},'Disimpan di favorit, jadi ikut muncul di flashcard.'));
+    el('p',{class:'note'},'Disimpan bersama kata-katamu, jadi ikut muncul di latihan.'));
   f.onsubmit=e=>{
     e.preventDefault();
     const w=norm(iw.value),a=ia.value.trim();
     if(!w||!a)return toast('Isi kata dan artinya dulu.');
-    put({w,arti:a,def:inote.value.trim(),src:'sendiri',k:ik.value,f:old?.f||ctx?.f});toast('Tersimpan.');done(w);
+    const baru=!favs.has(w);put({w,arti:a,def:inote.value.trim(),src:'sendiri',k:ik.value,f:old?.f||ctx?.f});toast('Tersimpan.');done(w,baru);
   };
   return f;
 }
@@ -313,7 +313,7 @@ function addBtn(word,arti,label,cls,after){
   const b=el('button',{type:'button',class:(cls||'link')+' addown'},label);
   b.onclick=()=>{
     const old=favs.get(word);
-    const f=form(word,old?.arti||arti||'',old?.src==='sendiri'?old.def:'',w=>{if(!w)f.replaceWith(b);else if(after){f.replaceWith(b);after(w)}else lookup(w)});
+    const f=form(word,old?.arti||arti||'',old?.src==='sendiri'?old.def:'',(w,baru)=>{if(!w)f.replaceWith(b);else if(after){f.replaceWith(b);after(w,baru)}else lookup(w,{diam:true})});
     b.replaceWith(f);
     (word?f.querySelectorAll('input')[1]:f.querySelector('input')).focus();
   };
@@ -321,7 +321,7 @@ function addBtn(word,arti,label,cls,after){
 }
 function ownCard(f){
   return el('div',{class:'card own'},el('div',{class:'lab'},'Catatanmu'),
-    el('div',{class:'head'},el('h1',{},f.w),el('div',{class:'acts'},sayBtn(f.w),star(f.w,f.arti,f.def,f.src))),
+    el('div',{class:'head'},el('h1',{},f.w),el('div',{class:'acts'},sayBtn(f.w),star(f.w,f.arti,f.def,f.src),daftarBtn(f.w,f.arti,f.def,f.src))),
     el('p',{class:'md'},f.arti),f.def?el('p',{class:'sub'},f.def):null,f.k?el('p',{class:'ctx'},'“'+f.k+'”'):null,
     addBtn(f.w,f.arti,'Ubah catatan','wide'));
 }
@@ -380,19 +380,75 @@ async function forms(w){
   if(!x[w])for(const[a,b]of RULES)if(w.endsWith(a)&&w.length-a.length>1)c.add(w.slice(0,-a.length)+b);
   return[...c];
 }
-/* frasa 2-3 kata yang memuat kata ke-n, misalnya "gave up" -> "give up" */
-async function phrases(n){
-  const words=parts.filter((p,i)=>i%2).map(p=>fold(p.toLowerCase())),found=new Map();
-  for(const size of[3,2])for(let s=Math.max(0,n-size+1);s<=n&&s+size<=words.length;s++){
-    let joined=true;for(let k=s;k<s+size-1;k++)if(!/^\s+$/.test(parts[2*k+2]))joined=false;
-    if(!joined)continue;
-    const seg=words.slice(s,s+size),heads=await forms(seg[0]),tails=await forms(seg[size-1]);
-    search:for(const h of heads)for(const t of tails){
-      const e=await find([h,...seg.slice(1,-1),t].join(' '));
-      if(e){found.set(e[0],e);break search}
+/* idiom umum yang belum ada di kedua kamus (arti ditulis AI), dan daftar semua frasa kamus */
+let idiomP,kumpulanP;
+const idiom=()=>idiomP||=json('idiom.json').catch(e=>{idiomP=null;throw e});
+const kumpulan=()=>kumpulanP||=Promise.all([vocab(),idiom().catch(()=>({}))])
+  .then(([{L},d])=>({ada:new Set(L.map(x=>x[0]).filter(w=>w.includes(' '))),idiom:d}))
+  .catch(e=>{kumpulanP=null;throw e});
+const kata=t=>fold(t.toLowerCase().replace(/’/g,"'"));
+const MILIK=new Set('my your his her our their'.split(' '));
+/* cocokkan deretan kata dengan frasa: kata pertama dan terakhir boleh berimbuhan, "my/his/..." dianggap "one's/someone's" */
+async function cocok(seg,K){
+  const heads=await forms(seg[0]),tails=await forms(seg[seg.length-1]),mids=[seg.slice(1,-1)];
+  if(mids[0].some(w=>MILIK.has(w)))for(const g of["someone's","one's"])mids.push(mids[0].map(w=>MILIK.has(w)?g:w));
+  for(const h of heads)for(const m of mids)for(const t of tails){const k=[h,...m,t].join(' ');if(K.ada.has(k)||Object.hasOwn(K.idiom,k))return k}
+  return null;
+}
+/* frasa kata kerja terpisah: "gave it up", "turn the lights off" */
+const OBJEK=new Set('it them him her me us this that these those everything something one'.split(' '));
+const PENENTU=new Set('the a an my your his her our their its this that these those some another every'.split(' '));
+const LEPAS=new Set('up out off down away back'.split(' '));
+/* mirip kata depan, jadi hanya dihitung kalau menutup anak kalimat */
+const TEMPEL=new Set('on in over through around along aside apart by about forward together'.split(' '));
+const SAMBUNG=new Set('and but then so before after when because now please again first tonight today tomorrow yet or if'.split(' '));
+async function terpisah(words,n,K,rapat){
+  const akhir=p=>p===words.length-1||!rapat(p,p+1)||SAMBUNG.has(words[p+1]);
+  for(let v=Math.max(0,n-4);v<=n;v++)for(let p=Math.max(v+2,n);p<=Math.min(v+4,words.length-1);p++){
+    const partikel=words[p],tengah=words.slice(v+1,p);
+    if(!(LEPAS.has(partikel)||TEMPEL.has(partikel))||!rapat(v,p))continue;
+    const ganti=tengah.length===1&&OBJEK.has(tengah[0]);
+    if(!ganti&&!(tengah.length>1&&PENENTU.has(tengah[0])&&!tengah.slice(1).some(w=>OBJEK.has(w)||LEPAS.has(w)||TEMPEL.has(w))))continue;
+    if(TEMPEL.has(partikel)&&!akhir(p))continue;
+    /* "walked the dog down the street": "down" di sini kata depan */
+    if(!ganti&&!akhir(p)&&(PENENTU.has(words[p+1])||OBJEK.has(words[p+1])))continue;
+    for(const h of await forms(words[v])){
+      const k=h+' '+partikel;
+      if(h==='be'||!K.ada.has(k))continue;
+      const e=await find(k);
+      if(e&&e[2].some(x=>x[0]==='v'))return{k,pisah:parts.slice(2*v+1,2*p+2).join('')};
     }
   }
-  return[...found.values()].slice(0,2);
+  return null;
+}
+/* frasa dan idiom yang memuat kata ke-n; yang terpanjang didahulukan */
+async function phrases(n){
+  const words=parts.filter((p,i)=>i%2).map(kata),K=await kumpulan(),hasil=[];
+  const rapat=(a,b)=>{for(let k=a;k<b;k++)if(!/^\s+$/.test(parts[2*k+2]))return false;return true};
+  for(let size=Math.min(8,words.length);size>=2;size--)for(let s=Math.max(0,n-size+1);s<=n&&s+size<=words.length;s++){
+    if(hasil.length>1||!rapat(s,s+size-1)||hasil.some(h=>h.s<=s&&h.e>=s+size-1))continue;
+    const k=await cocok(words.slice(s,s+size),K);
+    /* "I saw him" bukan ungkapan "I see": frasa berawalan kata ganti harus sama persis */
+    if(k&&/^(i|you|he|she|it|we|they) /.test(k)&&k!==words.slice(s,s+size).join(' '))continue;
+    if(k&&!hasil.some(h=>h.k===k))hasil.push({k,s,e:s+size-1});
+  }
+  const pisah=await terpisah(words,n,K,rapat);
+  if(pisah&&!hasil.some(h=>h.k===pisah.k))hasil.unshift(pisah);
+  const out=[];
+  for(const h of hasil.slice(0,2))out.push({...h,e:await find(h.k),arti:Object.hasOwn(K.idiom,h.k)?K.idiom[h.k]:''});
+  return out;
+}
+/* seluruh ketikan adalah satu idiom ("once in a blue moon", "pulling my leg") */
+async function idiomPenuh(w){
+  const seg=w.split(' ').map(kata);
+  if(seg.length<2||seg.length>9)return null;
+  const K=await kumpulan(),k=await cocok(seg,K);
+  return k&&{k,arti:Object.hasOwn(K.idiom,k)?K.idiom[k]:'',e:await find(k)};
+}
+function idiomCard(h,ctx){
+  return el('div',{class:'card ph'},
+    el('div',{class:'head'},el('div',{class:'lab'},'Idiom · arti oleh Claude (AI), bukan KBBI'),el('div',{class:'acts'},star(h.k,h.arti,'','claude',ctx),daftarBtn(h.k,h.arti,'','claude',ctx))),
+    el('h2',{},h.k),el('p',{class:'md'},h.arti));
 }
 
 function brief(e){
@@ -403,6 +459,8 @@ function panel(title,key,arti,def,src,body,voice,ctx){
   const opened=sheet.hidden,old=favs.get(key);
   /* sudah favorit tetapi kalimat ini belum tersimpan */
   const keep=ctx&&old&&old.k!==ctx.k?el('button',{type:'button',class:'wide',on:e=>{put({...favs.get(key)||old,...ctx});e.currentTarget.remove();toast('Kalimat disimpan.')}},'＋ Simpan kalimat ini sebagai contoh'):null;
+  /* "＋ Daftar" di baris tombol bawah: di kepala panel ia membuat panel meninggi dan menutupi kalimat */
+  if(arti&&Array.isArray(body))body.at(-1).insertBefore(daftarBtn(key,arti,def,src,ctx),body.at(-1).lastChild);
   sheet.replaceChildren(el('div',{class:'in'},
     el('div',{class:'head'},el('h2',{},title),el('div',{class:'acts'},sayBtn(title,voice),arti?star(key,arti,def,src,ctx):null,
       el('button',{type:'button','aria-label':'Tutup',on:close},'✕'))),
@@ -489,19 +547,24 @@ async function open(n){
     if(my!==token)return;
     const out=[];
     if(own)out.push(el('div',{class:'card own'},el('div',{class:'lab'},'Catatanmu'),el('p',{class:'md'},own.arti),own.def?el('p',{class:'sub'},own.def):null));
-    for(const p of found)out.push(el('div',{class:'card ph'},el('div',{class:'lab'},'Bagian dari frasa'),el('p',{class:'md'},el('b',{},p[0])),brief(p),
-      el('button',{type:'button',class:'link',on:()=>full(p[0])},'Arti lengkap frasa →')));
+    for(const p of found)out.push(el('div',{class:'card ph'},
+      el('div',{class:'lab'},p.pisah?'Mungkin frasa terpisah: “'+p.pisah+'”':p.e?'Bagian dari frasa':'Bagian dari idiom'),
+      el('p',{class:'md'},el('b',{},p.k)),
+      p.arti?el('p',{},p.arti,el('small',{},' (idiom, arti oleh AI)')):null,
+      p.e?[brief(p.e),el('button',{type:'button',class:'link',on:()=>full(p.k,{ctx:ctxAt(n)})},'Arti lengkap frasa →')]
+        :el('div',{class:'duo'},star(p.k,p.arti,'','claude',ctxAt(n)),daftarBtn(p.k,p.arti,'','claude',ctxAt(n)))));
     if(fn)out.push(funcCard(shown,fn));
     if(useDict){
       out.push(el('div',{class:'card quick'},main[0]!==w?el('div',{class:'lab'},'Bentuk dasar: '+main[0]):null,brief(main)));
       if(other)out.push(el('p',{class:'sub'},el('b',{},irregular.includes(other[0])?'Bisa juga bentuk dari “'+other[0]+'”: ':'Bisa juga “'+other[0]+'”: '),quickOf(other).slice(0,3).join(', ')||defOf(other)));
       if(plain!==w&&!await find(w))out.push(el('p',{class:'note'},'Dicari tanpa tanda aksen. Kalau ini kata bahasa lain, artinya bisa beda.'));
-      remember(main[0]);
+      remember(main[0]);catat(main[0],false,quickOf(main).slice(0,3).join(', '));
     }
     if(my!==token)return;
     let elsewhere=[];
     if(!main&&!fn&&!own){elsewhere=await Bahasa.search(w);if(my!==token)return;if(elsewhere.length)out.push(Bahasa.rowsFor(elsewhere))}
     if(!main&&!fn&&!own&&!found.length){
+      if(!elsewhere.length)catat(w,true);
       out.push(el('p',{},el('b',{},elsewhere.length?'Tidak ada di kamus Inggris.':'Tidak ada di kamus.'),elsewhere.length?null:' Bisa jadi nama tokoh atau istilah game.'));
       if(guesses.length)out.push(el('div',{class:'lab'},'Mungkin maksudmu:'),el('div',{class:'words'},guesses.map(x=>el('button',{type:'button',class:'chip',on:()=>full(x.w)},x.w))));
       out.push(el('p',{class:'sub'},el('a',{href:'https://en.wiktionary.org/wiki/'+encodeURIComponent(shown.toLowerCase()),target:'_blank',rel:'noopener'},'Cek di Wiktionary ↗')));
@@ -518,8 +581,12 @@ async function open(n){
 }
 
 $('kgo').onclick=()=>show($('kin').value);
-$('addfav').append(addBtn('','','＋ Tambah kata sendiri','wide',()=>draw()));
+/* di dalam sebuah daftar, kata baru masuk ke daftar itu */
+$('addfav').append(addBtn('','','＋ Tambah kata sendiri','wide',(w,baru)=>{
+  const v=dibuka();
+  if(v!=='fav'){if(baru)simpan({...favs.get(w),d:[v],s:0});else masukkan(favs.get(w),v)}
+  draw()}));
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
-return{show,close,back,func,funcCard,dual:w=>DUAL.has(w),sayBtn,addBtn,ownCard,open};
+return{show,close,back,func,funcCard,dual:w=>DUAL.has(w),sayBtn,addBtn,ownCard,open,idiomPenuh,idiomCard};
 })();
