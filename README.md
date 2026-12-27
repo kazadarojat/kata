@@ -1,4 +1,4 @@
-# ⚡ Katakilat
+# Katakilat
 
 <p align="center">
   <strong>Kamus multilingual yang cepat, praktis, dan siap menemani aktivitasmu.</strong>
