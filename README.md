@@ -1,216 +1,190 @@
-# Katakilat
-
 <p align="center">
-  <strong>Kamus multilingual yang cepat, praktis, dan siap menemani aktivitasmu.</strong>
-  <br />
-  Cari arti kata, pahami kosakata, dan bangun kebiasaan belajar — bahkan saat offline.
+  <a href="https://kazadarojat.github.io/kata/"><img src="docs/banner.png" alt="Katakilat: arti kata secepat kilat, tanpa keluar dari permainanmu" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://kazadarojat.github.io/kata/"><strong>🚀 Buka Katakilat</strong></a>
-  &nbsp; · &nbsp;
-  <a href="#-memulai">Panduan instalasi</a>
-  &nbsp; · &nbsp;
+  <a href="https://kazadarojat.github.io/kata/"><img src="https://img.shields.io/badge/Buka_Katakilat-FF6B9A?style=for-the-badge" alt="Buka Katakilat"></a>
+  <img src="https://img.shields.io/badge/4_bahasa-35C6FF?style=for-the-badge" alt="4 bahasa">
+  <img src="https://img.shields.io/badge/Bisa_offline-6EE7A8?style=for-the-badge" alt="Bisa offline">
+  <img src="https://img.shields.io/badge/Tanpa_akun-FFD84A?style=for-the-badge" alt="Tanpa akun">
+</p>
+
+<p align="center">
+  Pernah cari arti <em>contemplation</em> lalu cuma disodori kata serapannya?<br>
+  Katakilat memberi padanan lain seperti <strong>renungan</strong>, lengkap dengan definisi, lalu membantumu mengingatnya.
+</p>
+
+<p align="center">
+  <a href="#-tampilan">Tampilan</a> ·
+  <a href="#-fitur">Fitur</a> ·
+  <a href="#-latihan">Latihan</a> ·
+  <a href="#-pasang-di-hp">Pasang di HP</a> ·
+  <a href="#%EF%B8%8F-seberapa-akurat">Akurasi</a> ·
   <a href="#-sumber-data--lisensi">Sumber data</a>
 </p>
 
 ---
 
-## 🌍 Tentang Katakilat
+## 📱 Tampilan
 
-**Katakilat** adalah kamus multilingual berbasis web yang dirancang untuk mencari kosakata dengan cepat tanpa mengganggu aktivitas lain. Cocok dibuka dari HP saat membaca, belajar, atau bahkan ketika sedang bermain game.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/cari.png" alt="Hasil pencarian kata arcane" width="300"><br>
+      <strong>Cari</strong><br>
+      <sub>Arti cepat, definisi, dan padanan di bahasa lain</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/baca.png" alt="Baca kalimat: frasa give up dikenali" width="300"><br>
+      <strong>Baca kalimat</strong><br>
+      <sub>Ketuk <em>gave</em>, frasa <em>give up</em> ikut muncul</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/latihan.png" alt="Tab latihan" width="300"><br>
+      <strong>Latihan</strong><br>
+      <sub>Ulang hari ini dan berbagai mode permainan</sub>
+    </td>
+    <td align="center">
+      <img src="docs/isian.png" alt="Latihan isian rumpang" width="300"><br>
+      <strong>Isian Rumpang</strong><br>
+      <sub>Latihan dari kalimat yang kamu simpan sendiri</sub>
+    </td>
+  </tr>
+</table>
 
-Katakilat menghubungkan empat bahasa ke bahasa Indonesia:
+## 🔁 Cara pakainya
 
-| Bahasa | Kode | Dukungan |
-| --- | :---: | --- |
-| 🇬🇧 Inggris | `en` | Arti, definisi, contoh, dan pencarian kosakata |
-| 🇫🇷 Prancis | `fr` | Arti Indonesia dan padanan bahasa Inggris |
-| 🇩🇪 Jerman | `de` | Arti Indonesia dan padanan bahasa Inggris |
-| 🏛️ Latin | `la` | Pencarian melalui padanan bahasa Inggris |
+Dibuat untuk situasi ini: tangan satu main di tablet, tangan lain pegang HP.
 
-Aplikasi ini dibuat dengan pendekatan **offline-first**. Setelah data kamus selesai diunduh, fitur inti dapat digunakan tanpa koneksi internet.
+```mermaid
+flowchart LR
+  A[Ketemu kata asing] --> B[Cari atau tempel kalimat]
+  B --> C[Simpan ke favorit]
+  C --> D[Latihan]
+  D --> E[Hafal]
+  classDef biru fill:#35C6FF,stroke:#17233F,stroke-width:2px,color:#17233F
+  classDef kuning fill:#FFD84A,stroke:#17233F,stroke-width:2px,color:#17233F
+  classDef merah fill:#FF6B9A,stroke:#17233F,stroke-width:2px,color:#17233F
+  classDef ungu fill:#A99BFF,stroke:#17233F,stroke-width:2px,color:#17233F
+  classDef hijau fill:#6EE7A8,stroke:#17233F,stroke-width:2px,color:#17233F
+  class A merah
+  class B biru
+  class C kuning
+  class D ungu
+  class E hijau
+```
 
-## ✨ Fitur utama
+## ✨ Fitur
 
-### 🔎 Pencarian multilingual
-- Cari kosakata Inggris, Prancis, Jerman, dan Latin dari satu tempat.
-- Hasil pencarian dirancang agar tetap cepat dengan data kamus yang dibagi menjadi beberapa bagian.
-- Pencarian bahasa Prancis, Jerman, dan Latin tetap dapat dilakukan tanpa mengetik tanda aksen.
-- Koreksi ejaan membantu menemukan kata bahasa Inggris ketika terjadi salah ketik.
+| | Fitur | Isinya |
+|:-:|---|---|
+| 🔎 | **Satu kotak cari** | Inggris, Prancis, Jerman, dan Latin sekaligus. Aksen boleh tidak diketik, salah ketik kata Inggris dibantu koreksi. |
+| 📖 | **Arti berlapis** | Arti Indonesia, definisi, jenis kata, contoh, sinonim, antonim, dan tautan cek KBBI. |
+| 📝 | **Baca kalimat** | Tempel dialog, ketuk kata yang asing. Frasa Inggris yang berdampingan dan kata majemuk Jerman ikut dikenali. |
+| ⭐ | **Favorit + kalimat asal** | Kata tersimpan bersama kalimat tempat kamu menemukannya. Bisa juga menambah kata sendiri. |
+| 🔊 | **Pengucapan** | Memakai suara bawaan HP. |
+| 💾 | **Cadangan** | Favorit dan progres bisa dicadangkan lalu dipulihkan. |
 
-### 📖 Informasi kata
-- Arti ringkas dalam bahasa Indonesia.
-- Definisi dan beberapa makna kata.
-- Kelas kata, contoh penggunaan, sinonim, dan antonim jika tersedia.
-- Tautan referensi eksternal untuk penelusuran lebih lanjut.
+**Isi kamus:** ±156 ribu entri Inggris · ±93 ribu Jerman · ±50 ribu Prancis · ±39 ribu Latin
 
-### 🧠 Mode latihan kosakata
-Belajar tidak berhenti setelah menemukan arti kata. Katakilat menyediakan beberapa cara untuk mengulang dan mengingat kosakata:
+## 🧠 Latihan
 
-1. **Flashcard** — tinjau kata dan nilai seberapa baik kamu mengingatnya.
-2. **Pilihan ganda** — uji pemahaman arti kata.
-3. **Mencocokkan kata** — pasangkan kosakata dengan maknanya.
-4. **Susun huruf** — latih ingatan ejaan melalui permainan kata.
+| Mode | Cara main |
+|---|---|
+| 🔥 **Ulang hari ini** | Satu tombol untuk kata yang jatuh tempo, favorit didahulukan |
+| 🃏 **Flashcard** | Ingat dulu, balik kartu, nilai sendiri |
+| 🎯 **Tebak Arti** | Pilihan ganda, bisa dibalik arahnya |
+| 🧩 **Pasangkan** | Jodohkan kata dan arti secepatnya |
+| 🔤 **Susun Kata** | Eja kata dari artinya |
+| ⌨️ **Ketik Jawaban** | Lihat artinya, ketik katanya |
+| ✏️ **Isian Rumpang** | Isi kata yang hilang di kalimat yang kamu simpan |
 
-Progres latihan, streak, dan catatan belajar disimpan secara lokal di browser.
+Kata baru dihitung **hafal** hanya kalau kamu sudah bisa mengetiknya sendiri. Jeda ulangnya makin panjang, sampai 120 hari.
 
-### 📝 Baca teks
-Tempelkan teks untuk menelusuri kata-kata di dalamnya. Ketuk kata yang ingin dipahami tanpa harus berpindah-pindah aplikasi.
+## 📲 Pasang di HP
 
-### ⭐ Favorit dan catatan
-- Simpan kata penting ke daftar favorit.
-- Tambahkan catatan pribadi.
-- Gunakan daftar favorit sebagai bahan latihan.
-- Cadangkan dan pulihkan data melalui fitur di tab Favorit.
+1. Buka **<https://kazadarojat.github.io/kata/>** memakai Wi-Fi.
+2. Tunggu sampai muncul **✓ Siap offline**. Data yang tersimpan di HP sekitar **45 MB**.
+3. Buka menu browser, lalu pilih **Tambahkan ke layar utama** atau **Install app**.
+4. Buka dari ikonnya. Sekarang bisa dipakai tanpa internet.
 
-### 📱 PWA dan offline
-- Dapat dipasang ke layar utama HP melalui browser yang mendukung PWA.
-- Data kamus diunduh dan disimpan dalam Cache Storage.
-- Tidak membutuhkan akun untuk penggunaan dasar.
-- Favorit, catatan, dan progres tersimpan di browser perangkat.
+> [!TIP]
+> **Kalau ada pembaruan:** buka aplikasi saat online, biarkan beberapa menit sampai unduhan di belakang layar selesai, lalu tutup dan buka lagi. Tanda *Siap offline* hanya menunjukkan versi yang sedang terbuka sudah lengkap.
+
+> [!IMPORTANT]
+> Favorit dan progres hanya tersimpan di browser HP itu. Gunakan **Cadangkan** di tab Favorit sebelum ganti HP atau menghapus data browser.
+
+## ⚖️ Seberapa akurat?
+
+Anggap Katakilat sebagai **bantuan cepat**, bukan pengganti KBBI atau kamus akademik.
+
+- Sebagian padanan Indonesia terasa kaku, bernuansa Melayu, atau bukan pilihan yang paling wajar. Kalau janggal, baca definisi Inggrisnya.
+- Sekitar separuh entri Inggris belum punya arti Indonesia.
+- Sebagian arti ditulis AI, termasuk arti pada dek kata pilihan aplikasi.
+- Arti Latin diterjemahkan otomatis lewat bahasa Inggris.
+- Definisi yang tampil pertama belum tentu makna yang cocok dengan kalimatmu.
+
+Untuk istilah medis, hukum, atau akademik, selalu cek sumber resmi.
 
 ---
 
-## 🚀 Memulai
+<details>
+<summary><strong>🛠️ Untuk pengembang</strong></summary>
 
-### Menggunakan versi web
+<br>
 
-Kunjungi:
+Web statis: HTML, CSS, dan JavaScript tanpa server, dengan service worker untuk mode offline.
 
-**https://kazadarojat.github.io/kata/**
-
-### Memasang di HP
-
-Katakilat dapat dipasang seperti aplikasi melalui browser:
-
-1. Buka [Katakilat](https://kazadarojat.github.io/kata/) di browser HP.
-2. Tunggu proses persiapan data sampai muncul status **✓ Siap offline**.
-3. Proses unduhan awal membutuhkan sekitar **40 MB** (bergantung pada versi dan data yang tersedia).
-4. Setelah selesai, buka menu browser.
-5. Pilih **Tambahkan ke layar utama** atau **Install app**, jika tersedia.
-6. Buka Katakilat dari ikon di layar utama.
-
-> **Penting:** Jangan tutup halaman sebelum status **Siap offline** muncul. Status tersebut menandakan proses pengunduhan data kamus telah selesai. Setelah itu, fitur inti dapat digunakan tanpa internet.
-
-### Mengaktifkan GitHub Pages (untuk pemilik/fork repo)
-
-1. Buka **Settings → Pages** pada repository.
-2. Di bagian **Build and deployment**, pilih **Deploy from a branch**.
-3. Pilih branch `main` dan folder `/ (root)`.
-4. Klik **Save**, lalu tunggu proses publikasi selesai.
-5. Buka URL GitHub Pages repository tersebut.
-
----
-
-## 💡 Tips penggunaan
-
-- **Cari lebih cepat:** ketik beberapa huruf awal kata, lalu pilih hasil yang sesuai.
-- **Tidak perlu memilih bahasa terlebih dahulu:** pencarian dapat menemukan kata dari bahasa yang didukung.
-- **Aksen bukan hambatan:** tanda aksen pada kata Prancis dan Jerman tidak wajib diketik.
-- **Periksa konteks:** satu kata bisa memiliki beberapa arti. Baca definisi atau contoh untuk memilih makna yang tepat.
-- **Arti Latin:** alurnya menggunakan padanan Latin → Inggris → Indonesia. Jika arti Indonesia terasa janggal, periksa padanan Inggrisnya.
-- **Jaga data belajar:** favorit dan catatan tersimpan pada browser dan alamat aplikasi yang digunakan. Gunakan **Cadangkan** dan **Pulihkan** sebelum berganti perangkat atau browser.
-
-## 🧩 Cara kerja singkat
-
-Katakilat menggunakan pendekatan sederhana agar tetap ringan dan dapat berjalan langsung di browser.
-
-| Bagian | Peran |
-| --- | --- |
-| Antarmuka web | HTML, CSS, dan JavaScript |
-| Mesin kamus Inggris | Data WordNet yang dibagi ke dalam berkas JSON |
-| Kamus bahasa lain | Data Prancis, Jerman, dan Latin dalam berkas terpisah |
-| Mesin pencarian | Normalisasi kata, pencarian data, dan bantuan koreksi ejaan |
-| Modul latihan | Flashcard, kuis, pencocokan, dan susun huruf |
-| Penyimpanan lokal | Favorit, catatan, dan progres belajar |
-| PWA | Service worker dan Cache Storage untuk dukungan offline |
-
-### Struktur berkas
-
-| Berkas / direktori | Fungsi |
-| --- | --- |
-| `index.html` | Halaman utama dan antarmuka aplikasi |
-| `baca.js` | Fitur membaca dan menelusuri kata dalam teks |
-| `bahasa.js` | Pencarian dan pemuatan data bahasa |
-| `latihan.js` | Modul latihan kosakata |
-| `anim.js` | Animasi dan umpan balik interaksi |
-| `sw.js` | Service worker untuk dukungan PWA |
-| `d/` | Data kamus bahasa Inggris |
-| `l/` | Data kamus Prancis, Jerman, dan Latin |
-| `starts.json`, `exc.json`, `words.txt` | Indeks, pengecualian, dan kosakata pendukung |
-| `dek.json` | Data dek latihan |
+| Berkas / folder | Fungsi |
+|---|---|
+| `index.html` | Halaman utama, pencarian, dan favorit |
+| `baca.js` | Baca kalimat |
+| `bahasa.js` | Kamus Prancis, Jerman, dan Latin |
+| `latihan.js` | Mode latihan |
+| `anim.js` | Animasi dan umpan balik |
+| `sw.js` | Service worker |
+| `d/` | Data kamus Inggris |
+| `l/` | Data Prancis, Jerman, dan Latin |
+| `starts.json`, `exc.json`, `words.txt` | Indeks, bentuk tak beraturan, daftar kata untuk koreksi |
+| `dek.json` | Dek kata pilihan aplikasi |
 | `fonts/` | Aset font |
+| `docs/` | Gambar untuk README |
 
----
+**GitHub Pages untuk fork:** Settings → Pages → *Deploy from a branch* → `main`, folder `/ (root)`.
 
-## ⚠️ Catatan akurasi
-
-Katakilat menggabungkan beberapa sumber data dengan metode pengolahan yang berbeda. Karena itu, hasil terjemahan sebaiknya dipahami sebagai **bantuan memahami kosakata**, bukan pengganti kamus akademik atau referensi profesional.
-
-- Sebagian padanan bahasa Indonesia untuk bahasa Prancis dan Jerman berasal dari data yang diproses secara otomatis. Kata langka atau teknis mungkin hanya memiliki padanan bahasa Inggris.
-- Sebagian arti pada dek latihan disusun dengan bantuan AI, bukan kutipan resmi dari KBBI.
-- Jalur Latin menggunakan bahasa Inggris sebagai perantara. Periksa definisi Inggris apabila hasil bahasa Indonesia kurang sesuai.
-- Makna kata bergantung pada konteks, kelas kata, dan bidang penggunaannya.
-
-Untuk istilah teknis, akademik, medis, hukum, atau penggunaan formal, selalu verifikasi melalui sumber tepercaya.
+</details>
 
 ## 📚 Sumber data & lisensi
 
-Data Katakilat diolah dari beberapa proyek dan sumber terbuka. Atribusi dan ketentuan lisensi masing-masing sumber tetap berlaku.
+| Sumber | Dipakai untuk |
+|---|---|
+| [WordNet 3.0](https://wordnet.princeton.edu/), Princeton University | Kosakata dan definisi Inggris |
+| [Wordnet Bahasa](https://sourceforge.net/projects/wn-msa/) (lisensi MIT) | Padanan Indonesia |
+| [Langle](https://github.com/stkhat/langle) (CC BY-SA 4.0) | Inggris–Indonesia, serta Prancis dan Jerman ke Inggris/Indonesia |
+| [Wiktionary](https://www.wiktionary.org/) lewat [Kaikki](https://kaikki.org/) | Sumber leksikografis data Langle |
+| [simplemma](https://github.com/adbar/simplemma) | Bentuk kata Prancis dan Jerman |
+| [WORDS](https://github.com/mk270/whitakers-words), William A. Whitaker | Kamus Latin |
 
-| Sumber | Penggunaan |
-| --- | --- |
-| [WordNet 3.0](https://wordnet.princeton.edu/) — Princeton University | Data leksikal dan definisi bahasa Inggris |
-| [Wordnet Bahasa](https://github.com/ialan/wordnet-bahasa) | Padanan kosakata bahasa Indonesia |
-| [Langle](https://github.com/stkhat/langle) | Data padanan Prancis–Inggris, Prancis–Indonesia, Jerman–Inggris, Jerman–Indonesia, dan Inggris–Indonesia |
-| [Wiktionary](https://www.wiktionary.org/) / [Kaikki](https://kaikki.org/) | Sumber leksikografis untuk data Langle |
-| [simplemma](https://github.com/adbar/simplemma) | Dukungan bentuk kata dan lemmatisasi |
-| [WORDS — William A. Whitaker](https://github.com/mk270/whitakers-words) | Data kamus Latin |
-
-**Catatan lisensi:**
-- WordNet dan Wordnet Bahasa memiliki ketentuan lisensi masing-masing; lihat `LICENSE.txt`.
-- Data turunan Langle yang disebutkan di atas menggunakan lisensi **CC BY-SA 4.0**. Lihat [ketentuan lisensinya](https://creativecommons.org/licenses/by-sa/4.0/).
-- Data pendukung simplemma mencakup sumber dengan ketentuan lisensi berbeda, termasuk Open Database License dan CC BY-SA.
-- William A. Whitaker memberikan izin penggunaan untuk program dan data WORDS sebagaimana dicantumkan pada sumbernya.
-- Lisensi suatu dataset tidak otomatis berlaku untuk seluruh komponen repository. Periksa lisensi masing-masing sumber sebelum menggunakan atau mendistribusikan ulang datanya.
-
-Detail lisensi dan atribusi tambahan tersedia di `LICENSE.txt` serta dokumentasi sumber data terkait.
-
----
-
-## 🤝 Kontribusi
-
-Ide, laporan bug, koreksi data, dan saran pengembangan sangat diterima.
-
-Jika menemukan hasil pencarian yang keliru atau mengalami masalah:
-1. Periksa apakah masalah dapat direproduksi.
-2. Sertakan kata yang dicari, bahasa, dan hasil yang diharapkan.
-3. Jelaskan perangkat dan browser yang digunakan jika masalah berkaitan dengan tampilan atau mode offline.
-4. Buat [Issue](https://github.com/kazadarojat/kata/issues) atau ajukan Pull Request.
+Tiap sumber punya ketentuan sendiri, dan lisensi satu dataset tidak otomatis berlaku untuk seluruh repository. Atribusi lengkap ada di [`LICENSE.txt`](LICENSE.txt); baca sebelum mendistribusikan ulang.
 
 ## 🗺️ Arah pengembangan
 
-Beberapa area yang menarik untuk dikembangkan lebih lanjut:
+- Arti Indonesia yang lebih wajar dan penanda sumbernya
+- Pembaruan yang lebih hemat dan jelas
+- Pengenalan frasa dan idiom yang lebih luas
+- Latihan yang makin adaptif
+- Sinkronisasi kosakata antarperangkat
 
-- Pengayaan konteks dan contoh penggunaan kata.
-- Penanda sumber dan tingkat kepercayaan untuk setiap padanan.
-- Pengalaman belajar yang semakin adaptif.
-- Pengembangan dukungan pelafalan.
-- Pengelolaan dan sinkronisasi kosakata lintas perangkat.
+## 🤝 Kontribusi
 
-## 📄 Lisensi
-
-Repository ini menggabungkan kode aplikasi dan dataset dari berbagai sumber. Untuk ketentuan penggunaan, atribusi, dan distribusi ulang, periksa `LICENSE.txt` serta lisensi masing-masing dataset yang disebutkan di atas.
+Menemukan arti yang keliru atau bug? Buka [Issue](https://github.com/kazadarojat/kata/issues) dan sertakan kata yang dicari, hasil yang diharapkan, serta HP dan browser yang dipakai.
 
 ---
 
 <p align="center">
-  <strong>⚡ Katakilat</strong>
-  <br />
-  <em>Temukan kata. Pahami makna. Perkaya kosakata.</em>
-  <br /><br />
-  <a href="https://kazadarojat.github.io/kata/">Buka aplikasi</a>
-  &nbsp; · &nbsp;
-  <a href="https://github.com/kazadarojat/kata/issues">Laporkan masalah</a>
+  <strong>⚡ Katakilat</strong><br>
+  <em>Temukan kata. Pahami makna. Perkaya kosakata.</em><br><br>
+  <sub>Endearingly Atelier</sub>
 </p>
