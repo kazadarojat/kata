@@ -286,7 +286,7 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 </nav>
 <script>
 const $=i=>document.getElementById(i);
-const CACHE='katakilat-2b11adfe';
+const CACHE='katakilat-bd0c9923';
 const KB='https://kbbi.kemendikdasmen.go.id/entri/';
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==='on')e.onclick=v;else if(k==='class')e.className=v;else e.setAttribute(k,v)}for(const c of kids.flat(Infinity)){if(c!==null&&c!==undefined&&c!==false)e.append(c)}return e}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -794,9 +794,13 @@ async function prepare(){
     const all=[...Array((await starts()).length).keys()].map(i=>'d/'+i+'.json').concat('l/files.json',await Bahasa.files()),total=all.length;
     const have=new Set((await c.keys()).map(r=>r.url));
     const todo=all.filter(u=>!have.has(new URL(u,location.href).href));
-    let done=total-todo.length;
-    const work=async()=>{while(todo.length){const u=todo.shift();const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r);say('Mengunduh '+Math.round(++done/total*100)+'%')}};
+    let done=total-todo.length,gagal=0;
+    /* satu berkas yang gagal dicoba sekali lagi; yang lain tetap diunduh, lalu kegagalannya dilaporkan di akhir */
+    const unduh=async u=>{const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r)};
+    const work=async()=>{while(todo.length){const u=todo.shift();
+      try{await unduh(u).catch(()=>new Promise(f=>setTimeout(f,1500)).then(()=>unduh(u)));say('Mengunduh '+Math.floor(++done/total*100)+'%')}catch{gagal++}}};
     await Promise.all([work(),work(),work(),work()]);
+    if(gagal)throw 0;
     say('✓ Siap offline',true);
   }catch{
     say('Unduhan belum selesai');if(!versiBaru)box.append(el('button',{type:'button',on:prepare},'Ulangi'));
