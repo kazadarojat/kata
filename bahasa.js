@@ -2,10 +2,12 @@
 const Bahasa=(()=>{
 const NAME={en:'Inggris',fr:'Prancis',de:'Jerman',la:'Latin'};
 
-/* potongan data dikompres gzip; kalau server sudah membukanya, langsung dibaca */
+/* potongan data dikompres gzip; kalau server sudah membukanya, langsung dibaca.
+   TEKS: versi artifact tidak mengirim berkas biner ke pengunjung publik, jadi potongannya disimpan sebagai base64 */
+const TEKS=false;
 async function unzip(u){
-  const r=await fetch(u);if(!r.ok)throw new Error(u);
-  const b=new Uint8Array(await r.arrayBuffer());
+  const r=await fetch(TEKS?u.replace(/gz$/,'txt'):u);if(!r.ok)throw new Error(u);
+  const b=TEKS?Uint8Array.from(atob((await r.text()).trim()),c=>c.charCodeAt(0)):new Uint8Array(await r.arrayBuffer());
   if(b[0]===0x1f&&b[1]===0x8b){
     if(!('DecompressionStream' in window))throw Object.assign(new Error('lama'),{lama:true});
     return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();

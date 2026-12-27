@@ -261,7 +261,7 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 </nav>
 <script>
 const $=i=>document.getElementById(i);
-const CACHE='katakilat-c39a6f93';
+const CACHE='katakilat-f4e8e2c8';
 const KB='https://kbbi.kemendikdasmen.go.id/entri/';
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==='on')e.onclick=v;else if(k==='class')e.className=v;else e.setAttribute(k,v)}for(const c of kids.flat(Infinity)){if(c!==null&&c!==undefined&&c!==false)e.append(c)}return e}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
