@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katakilat</title>
+<meta name="theme-color" content="#F6FBFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:'Outfit';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/outfit-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-weight:800;font-style:normal;font-display:swap;src:url(fonts/outfit-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:400;font-style:italic;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-400-italic.woff2) format('woff2')}
+@font-face{font-family:'Lexend';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/lexend-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Lexend';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/lexend-latin-700-normal.woff2) format('woff2')}
+.status{font-size:12px;font-weight:600;margin-left:auto;background:#FFE9A3;padding:3px 8px}
+.status.ok{background:#6EE7A8}
+.status button{font-size:12px;padding:1px 7px;margin-left:5px}
+.row{display:flex;gap:8px;margin-top:14px}.row button{flex:1}
+:root{--bg:#F6FBFF;--card:#fff;--ink:#17233F;--mut:#55627F;--blue:#35C6FF;--pink:#FF6B9A;--yellow:#FFD84A;--mint:#6EE7A8;--lilac:#A99BFF}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif;padding:0 0 76px}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+header{display:flex;align-items:center;gap:8px;padding:14px 0 8px}
+header b{font:800 22px 'Outfit',sans-serif}
+header i{width:12px;height:22px;background:var(--pink);transform:skewX(-14deg)}
+.search{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px}
+.box{display:flex;border:2px solid var(--ink);background:var(--card);box-shadow:4px 4px 0 var(--blue)}
+.box input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:600 19px 'Lexend',sans-serif;padding:13px 12px}
+.box:focus-within{box-shadow:4px 4px 0 var(--pink)}
+button{font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--ink);cursor:pointer;padding:9px 13px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--lilac);outline-offset:2px}
+.box button{border-width:0;font-size:20px;padding:0 15px}
+.box .go{background:var(--yellow);border-left:2px solid var(--ink);font-size:15px}
+#sug{border:2px solid var(--ink);border-top:0;background:var(--card);margin-top:4px}
+#sug button{display:flex;width:100%;justify-content:space-between;gap:10px;border:0;border-top:1px solid #DCE6F5;text-align:left;padding:11px 12px;font-size:16px}
+#sug small{color:var(--mut);font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:58%}
+.card{background:var(--card);border:2px solid var(--ink);margin:10px 0;padding:14px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+h1{font:700 30px/1.15 'Lexend',sans-serif;overflow-wrap:anywhere}
+.star{flex:none;font-size:22px;line-height:1;padding:9px 12px}
+.star[aria-pressed=true]{background:var(--yellow)}
+.quick{background:var(--yellow)}
+.typo{background:#FFE3EC}.typo .lab{margin-top:9px;color:var(--ink)}
+.lab{font:600 12px 'Outfit',sans-serif;color:var(--mut);margin-bottom:5px}
+.quick .lab,.ai .lab{color:var(--ink)}
+.words{display:flex;flex-wrap:wrap;gap:7px}
+a.kb{display:inline-block;background:#fff;border:2px solid var(--ink);color:var(--ink);text-decoration:none;font:700 17px 'Lexend',sans-serif;padding:5px 10px}
+a.kb::after{content:' ↗';font-size:12px;color:var(--mut)}
+.chip{background:#E3F6FF;border:1px solid var(--ink);font-weight:600;font-size:14px;padding:6px 10px}
+.sense{border-top:2px solid #E3ECFA;padding:11px 0}
+.lab+.sense{border-top:0}
+.pos{display:inline-block;background:var(--mint);font:600 11px 'Outfit',sans-serif;padding:1px 7px;margin-right:6px}
+.pos.v{background:var(--blue)}.pos.adj{background:var(--lilac)}.pos.adv{background:var(--pink)}
+.ex{color:var(--mut);font-style:italic}
+.sub{font-size:14px;margin-top:5px}
+.sub a{color:var(--ink);font-weight:700}
+.link{border:0;background:none;padding:2px 4px;text-decoration:underline;font-weight:600}
+.ai{background:#F0EDFF}
+.big{width:100%;background:var(--lilac);padding:13px;margin-top:10px}
+.note{color:var(--mut);font-size:13px;margin:8px 0}
+.fav{display:flex;gap:10px;align-items:stretch;background:var(--card);border:2px solid var(--ink);margin:8px 0}
+.fav .open{flex:1;min-width:0;border:0;text-align:left;font-weight:400;padding:10px 12px}
+.fav .open b{display:block;font:600 17px 'Lexend',sans-serif;overflow-wrap:anywhere}
+.fav .del{border-width:0 0 0 2px;background:#FFE0EA}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;border-top:2px solid var(--ink);background:#fff}
+nav button{flex:1;border:0;padding:15px;font-size:15px}
+nav button[aria-selected=true]{background:var(--blue)}
+.filter{width:100%;border:2px solid var(--ink);padding:11px;font:400 16px 'Plus Jakarta Sans',sans-serif;outline:0;background:#fff;color:var(--ink)}
+footer{color:var(--mut);font-size:12px;padding:22px 0 8px}
+footer pre{white-space:pre-wrap;font-size:10px;margin-top:8px}
+h2{font:700 21px/1.3 'Lexend',sans-serif}
+.stats{display:flex;gap:8px;margin:10px 0}
+.stat{flex:1;border:2px solid var(--ink);background:#fff;padding:7px 4px;text-align:center}
+.stat b{display:block;font:800 23px 'Outfit',sans-serif}.stat span{display:block;font-size:11px;line-height:1.3;color:var(--mut)}
+.seg{display:flex;border:2px solid var(--ink);margin-bottom:10px}
+.seg button{flex:1;border:0;border-left:2px solid var(--ink);padding:9px 5px;font-size:13px}.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--blue)}
+.mode{display:block;width:100%;text-align:left;margin:12px 0;padding:13px 14px;box-shadow:4px 4px 0 var(--ink)}
+.mode b{display:block;font:700 19px 'Lexend',sans-serif}.mode span{font-weight:400;font-size:13px}
+.mode.m1{background:var(--mint)}.mode.m2{background:var(--yellow)}.mode.m3{background:var(--blue)}.mode.m4{background:var(--lilac)}
+button:disabled{cursor:default}.mode:disabled{opacity:.45;box-shadow:none}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+.bar b{font:800 17px 'Outfit',sans-serif}.bar span{min-width:78px;text-align:right;font:600 14px 'Lexend',sans-serif}
+.flash{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;width:100%;min-height:240px;padding:22px 16px;margin-top:10px;text-align:center;box-shadow:5px 5px 0 var(--pink);overflow-wrap:anywhere}
+.bw{font:700 31px/1.2 'Lexend',sans-serif;overflow-wrap:anywhere}.md{font:600 20px/1.35 'Lexend',sans-serif}
+.flash small{font:400 13px/1.5 'Plus Jakarta Sans',sans-serif;color:var(--mut)}
+.duo{display:flex;gap:8px;margin:12px 0;align-items:stretch}.duo button{flex:1;padding:13px 8px}.duo button.star{flex:none}
+.opt{display:block;width:100%;text-align:left;margin:9px 0;padding:13px;font-size:16px}
+button.yes{background:var(--mint)}button.no{background:#FFC2D4}
+.ask{text-align:center;padding:22px 14px}.ask small{display:block;margin-top:8px}
+.pairs{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;margin-top:10px}
+.pairs button{min-height:62px;padding:7px;font-size:14px;overflow-wrap:anywhere}
+.pairs button.sel{background:var(--yellow);box-shadow:3px 3px 0 var(--ink)}.pairs button.no{background:#FFC2D4}
+.pairs button:disabled{background:var(--mint);opacity:.4}
+.slots{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:14px 0}
+.slots i{display:flex;align-items:center;justify-content:center;width:26px;height:38px;border-bottom:3px solid var(--ink);font:700 21px 'Lexend',sans-serif;font-style:normal}
+.slots.bad i{background:#FFC2D4}.slots.good i{background:var(--mint)}
+.flag{display:inline-block;background:var(--blue);color:var(--ink);font:600 11px 'Outfit',sans-serif;padding:1px 7px;margin-right:6px}
+.flag.fr{background:var(--lilac)}.flag.de{background:var(--yellow)}.flag.la{background:var(--pink)}
+.lang.fr{box-shadow:4px 4px 0 var(--lilac)}.lang.de{box-shadow:4px 4px 0 var(--yellow)}.lang.la{box-shadow:4px 4px 0 var(--pink)}
+.lang h1{font-size:25px}.gap{margin-top:11px}
+.more{margin:12px 0}
+.lrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:6px;padding:9px 10px;font-weight:400}
+.lrow .flag{flex:none;margin:0}.lrow b{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 15px 'Lexend',sans-serif}
+.lrow span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-size:13px}
+.tw{border:0;background:none;padding:0;font:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
+.tiles button{width:46px;height:52px;padding:0;font:700 22px 'Lexend',sans-serif;box-shadow:3px 3px 0 var(--blue)}
+.tiles button:disabled{opacity:.2;box-shadow:none}
+.missed{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:2px solid #E3ECFA;padding:9px 0}
+.missed b{display:block;font:600 16px 'Lexend',sans-serif}.missed span{font-size:14px}
+.wide{width:100%;margin-top:10px;padding:12px}
+/* baca kalimat, kata sendiri, suara */
+.acts{display:flex;gap:6px;flex:none;align-items:stretch}
+button.say{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px}
+.duo button.say{flex:none}
+textarea.filter,input.filter{display:block}
+textarea.filter{resize:vertical}
+.form .filter{margin-bottom:8px}.filter[readonly]{background:#EEF2FA}
+.kal{font:400 19px/2.15 'Plus Jakarta Sans',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.kal .w{display:inline;font:inherit;border:0;border-bottom:2px dotted #8FA6D6;background:none;padding:2px 1px;text-align:left}
+.kal .w.sel{background:var(--yellow);border-bottom:2px solid var(--ink)}
+#sheet{position:fixed;left:0;right:0;z-index:8;max-height:54vh;overflow-y:auto;background:var(--bg);border-top:3px solid var(--ink);box-shadow:0 -5px 0 rgba(53,198,255,.4);overscroll-behavior:contain}
+#sheet .in{max-width:560px;margin:0 auto;padding:12px 14px}
+#sheet h2{font-size:24px;overflow-wrap:anywhere;min-width:0}
+#sheet .card{margin:9px 0;padding:11px}
+#sheet .acts button{padding:7px 11px}#sheet .star{font-size:19px}
+.fn{background:#E9FBF2}.own{background:#FFF3C4}.ph{background:#FFE9F0}
+.own .sub{white-space:pre-wrap}
+#toast{position:fixed;left:14px;right:14px;bottom:88px;max-width:532px;margin:0 auto;background:#17233F;color:#fff;padding:11px 13px;z-index:40}
+/* gerak */
+.prog{height:9px;border:2px solid var(--ink);background:#fff;margin-bottom:10px}
+.prog i{display:block;height:100%;width:0;background:var(--pink)}
+.bit{position:fixed;width:9px;height:9px;border:1px solid var(--ink);pointer-events:none;z-index:30}
+.combo{position:fixed;left:50%;top:34%;z-index:31;pointer-events:none;white-space:nowrap;background:var(--yellow);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--pink);padding:8px 14px;font:800 22px 'Outfit',sans-serif;transform:translate(-50%,0)}
+.flash{position:relative;transition:none;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.flash.open{background:#FFF7D1}
+.stamp{position:absolute;top:12px;border:3px solid var(--ink);padding:4px 10px;font:800 18px 'Outfit',sans-serif;opacity:0;pointer-events:none}
+.stamp.yes{left:12px;background:var(--mint);transform:rotate(-8deg)}.stamp.no{right:12px;background:#FFC2D4;transform:rotate(8deg)}
+.hint{text-align:center;font-size:12px;color:var(--mut);margin-top:-4px}
+.slots i span{display:inline-block}
+.combo,.bit{will-change:transform}
+body{overflow-x:hidden}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:no-preference){
+  main:not([hidden]){animation:fade .14s ease-out backwards}
+  #out>*{animation:rise .16s ease-out backwards}
+  #out>*:nth-child(2){animation-delay:.04s}#out>*:nth-child(n+3){animation-delay:.08s}
+  #latp>*,.tiles button,.pairs button,.missed{animation:rise .24s ease-out backwards}
+  button{transition:transform .08s,box-shadow .08s,background-color .18s}
+  button:not(:disabled):active{transform:scale(.96)}
+  .mode:not(:disabled):active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><i></i><b>Katakilat</b><span class="status" id="off">Menyiapkan offline…</span></header>
+  <main id="cari">
+    <div class="search">
+      <form class="box" id="form">
+        <input id="q" placeholder="Ketik kata…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Kata Inggris, Prancis, Jerman, atau Latin">
+        <button type="button" id="clr" aria-label="Hapus" hidden>×</button>
+        <button class="go" type="submit">Cari</button>
+      </form>
+      <div id="sug" hidden></div>
+    </div>
+    <div id="out"></div>
+    <div id="start">
+      <div class="card">
+        <div class="lab">Biar cepat</div>
+        <p>Cukup ketik 3–4 huruf, lalu ketuk saran. Kalau keyboard HP-mu punya fitur <b>Scan Teks</b>, arahkan kamera ke layar tab tanpa perlu mengetik.</p>
+        <p class="sub">Inggris, <b>Prancis, Jerman, dan Latin</b> dicari sekaligus, tidak perlu memilih bahasa. Aksen boleh tidak diketik.</p>
+      </div>
+      <div id="hist"></div>
+      <div class="card">
+        <div class="lab">Baca kalimat</div>
+        <textarea class="filter" id="kin" rows="3" maxlength="2000" placeholder="Tempel dialog di sini, lalu ketuk kata yang asing" aria-label="Kalimat untuk dibaca"></textarea>
+        <button type="button" class="wide" id="kgo">Baca kalimat</button>
+      </div>
+    </div>
+  </main>
+  <main id="favp" hidden>
+    <input class="filter" id="ff" placeholder="Cari di favorit…" aria-label="Cari di favorit">
+    <div id="addfav"></div>
+    <p class="note" id="favstat"></p>
+    <div id="favlist"></div>
+    <div class="row"><button type="button" id="exp">Cadangkan favorit</button><button type="button" id="imp">Pulihkan</button></div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </main>
+  <main id="latp" hidden></main>
+  <footer>
+    <p>Data: WordNet 3.0 (Princeton) dan Wordnet Bahasa (lisensi MIT). Padanan Indonesia dibuat semi-otomatis, jadi bisa keliru. Kalau ragu, cek KBBI.</p>
+    <p>Prancis dan Jerman: Wiktionary lewat proyek Langle (CC BY-SA 4.0); sebagian arti ditulis AI. Bentuk kata: simplemma. Latin: WORDS karya William Whitaker. Arti Latin diterjemahkan otomatis lewat Inggris.</p>
+    <details><summary>Lisensi data</summary><pre>Kamus Prancis dan Jerman (berkas l/fr, l/de): dari paket @langle/fr-en, fr-id, de-en, de-id.
+Sumber: Wiktionary (kontributor Wiktionary, lewat kaikki.org/wiktextract) dan arti tulisan AI dari proyek Langle (https://github.com/stkhat/langle).
+Lisensi: Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+Data di sini diubah: dipilih, digabung, dipotong, dan sebagian diberi padanan Indonesia lewat bahasa Inggris. Turunan data ini berlisensi sama.
+
+Daftar bentuk kata Prancis dan Jerman: simplemma (Adrien Barbaresi, MIT), yang datanya berasal antara lain dari lemmatization-lists (Michal Mechura, Open Database License) dan UniMorph (CC BY-SA).
+
+Latin: WORDS, Copyright William A. Whitaker (1936-2010). "Permission is hereby freely given for any and all use of program and data."
+
+---
+
+WordNet Release 3.0
+
+This software and database is being provided to you, the LICENSEE, by  
+Princeton University under the following license.  By obtaining, using  
+and/or copying this software and database, you agree that you have  
+read, understood, and will comply with these terms and conditions.:  
+  
+Permission to use, copy, modify and distribute this software and  
+database and its documentation for any purpose and without fee or  
+royalty is hereby granted, provided that you agree to comply with  
+the following copyright notice and statements, including the disclaimer,  
+and that the same appear on ALL copies of the software, database and  
+documentation, including modifications that you make for internal  
+use or for distribution.  
+  
+WordNet 3.0 Copyright 2006 by Princeton University.  All rights reserved.  
+  
+THIS SOFTWARE AND DATABASE IS PROVIDED &quot;AS IS&quot; AND PRINCETON  
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR  
+IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON  
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-  
+ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE  
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT  
+INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR  
+OTHER RIGHTS.  
+  
+The name of Princeton University or Princeton may not be used in  
+advertising or publicity pertaining to distribution of the software  
+and/or database.  Title to copyright in this software, database and  
+any associated documentation shall at all times remain with  
+Princeton University and LICENSEE agrees to preserve same.
+
+---
+
+Wordnet Bahasa (https://sourceforge.net/projects/wn-msa/) is released under the MIT License.
+Nurril Hirfana Mohamed Noor, Suerya Sapuan and Francis Bond (2011), Creating the Open Wordnet Bahasa, PACLIC 25.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this data and associated documentation files, to deal in it without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies, subject to the following condition: the above copyright notice and this permission notice shall be included in all copies or substantial portions. THE DATA IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND.</pre></details>
+    <p style="margin-top:10px">Endearingly Atelier</p>
+  </footer>
+</div>
+<div id="toast" role="status" hidden></div>
+<nav>
+  <button id="t1" aria-selected="true">Cari</button>
+  <button id="t3" aria-selected="false">Latihan</button>
+  <button id="t2" aria-selected="false">★ Favorit <span id="n"></span></button>
+</nav>
+<script>
+const $=i=>document.getElementById(i);
+const CACHE='katakilat-c39a6f93';
+const KB='https://kbbi.kemendikdasmen.go.id/entri/';
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==='on')e.onclick=v;else if(k==='class')e.className=v;else e.setAttribute(k,v)}for(const c of kids.flat(Infinity)){if(c!==null&&c!==undefined&&c!==false)e.append(c)}return e}
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+/* ---------- data ---------- */
+let startsP,excP;const chunks=new Map();
+function json(u){return fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()})}
+const starts=()=>startsP||=json('starts.json').catch(e=>{startsP=null;throw e});
+const exc=()=>excP||=json('exc.json').catch(e=>{excP=null;throw e});
+function chunk(i){if(!chunks.has(i))chunks.set(i,json('d/'+i+'.json').catch(e=>{chunks.delete(i);throw e}));return chunks.get(i)}
+async function chunkIndex(w){const s=await starts();let lo=0,hi=s.length;while(lo<hi){const m=lo+hi>>1;if(s[m]<=w)lo=m+1;else hi=m}return Math.max(0,lo-1)}
+async function find(w){const c=await chunk(await chunkIndex(w));let lo=0,hi=c.length;while(lo<hi){const m=lo+hi>>1;if(c[m][0]<w)lo=m+1;else hi=m}return c[lo]&&c[lo][0]===w?c[lo]:null}
+async function prefix(p){const s=await starts();let i=await chunkIndex(p),out=[];for(let k=0;k<2&&i<s.length;k++,i++){const c=await chunk(i);for(const e of c)if(e[0].startsWith(p))out.push(e);if(!c.length||!c[c.length-1][0].startsWith(p))break}return out.sort((a,b)=>(b[0]===p)-(a[0]===p)||b[1]-a[1]||a[0].length-b[0].length).slice(0,7)}
+const RULES=[['ies','y'],['ses','s'],['xes','x'],['zes','z'],['ches','ch'],['shes','sh'],['men','man'],['es','e'],['es',''],['s',''],['ied','y'],['ed','e'],['ed',''],['ing','e'],['ing',''],['er',''],['er','e'],['est',''],['est','e']];
+async function bases(w){const x=await exc();const c=new Set(x[w]||[]);if(!x[w])for(const[a,b]of RULES)if(w.endsWith(a)&&w.length-a.length>1)c.add(w.slice(0,-a.length)+b);c.delete(w);const out=[];for(const b of c){const e=await find(b);if(e)out.push(e)}return out.sort((a,b)=>b[1]-a[1])}
+/* ---------- tebak typo ---------- */
+const snd=w=>w.replace(/ph/g,'f').replace(/c?k|ch/g,'k').replace(/c(?=[eiy])/g,'s').replace(/[cq]/g,'k').replace(/z/g,'s').replace(/x/g,'ks').replace(/y/g,'i').replace(/tion/g,'sion').replace(/([^aeiou])\1+/g,'$1');
+const skel=w=>{const x=snd(w);return x[0]+x.slice(1).replace(/[aeiou]/g,'')};
+const mask=w=>{let m=0;for(let i=0;i<w.length;i++){const c=w.charCodeAt(i)-97;if(c>=0&&c<26)m|=1<<c}return m};
+const KEYS={q:'wa',w:'qeas',e:'wrsd',r:'etdf',t:'ryfg',y:'tugh',u:'yihj',i:'uojk',o:'ipkl',p:'ol',a:'qwsz',s:'awedxz',d:'serfcx',f:'drtgvc',g:'ftyhbv',h:'gyujnb',j:'huikmn',k:'jiolm',l:'kop',z:'asx',x:'zsdc',c:'xdfv',v:'cfgb',b:'vghn',n:'bhjm',m:'njk'};
+/* satu huruf diganti dengan huruf yang jauh di papan ketik: kemungkinan kata lain, bukan typo */
+function odd(a,b){
+  if(a.length!==b.length)return false;
+  let n=0,x,y;for(let i=0;i<a.length;i++)if(a[i]!==b[i]){n++;x=a[i];y=b[i]}
+  return n===1&&!KEYS[x]?.includes(y)&&!('aeiouy'.includes(x)&&'aeiouy'.includes(y));
+}
+const ones=n=>{let c=0;for(;n;n&=n-1)c++;return c};
+let vocabP;
+const vocab=()=>vocabP||=fetch('words.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const L=t.split('\n').map(l=>l.split('\t'));return{L,M:Int32Array.from(L,x=>mask(x[0]))}}).catch(e=>{vocabP=null;throw e});
+/* jarak edit; huruf tertukar dihitung satu. Kembalikan [kata utuh, awalan] */
+let R0=new Uint8Array(96),R1=new Uint8Array(96),R2=new Uint8Array(96);
+function edits(q,w,max){
+  const n=q.length,m=Math.min(w.length,n+max);
+  for(let j=0;j<=m;j++)R1[j]=j;
+  for(let i=1;i<=n;i++){
+    R2[0]=i;let low=i;
+    for(let j=1;j<=m;j++){
+      let v=Math.min(R1[j]+1,R2[j-1]+1,R1[j-1]+(q[i-1]===w[j-1]?0:1));
+      if(i>1&&j>1&&q[i-1]===w[j-2]&&q[i-2]===w[j-1])v=Math.min(v,R0[j-2]+1);
+      R2[j]=v;if(v<low)low=v;
+    }
+    if(low>max)return null;
+    const t=R0;R0=R1;R1=R2;R2=t;
+  }
+  let pre=99;for(let j=0;j<=m;j++)if(R1[j]<pre)pre=R1[j];
+  return[w.length<=n+max?R1[w.length]:99,pre];
+}
+async function guess(q,limit=6){
+  if(q.length<3||q.length>30||q.split(' ').length>3)return[];
+  const{L,M}=await vocab();
+  const max=q.length<=4?1:q.length<=8?2:3,qm=mask(q),qs=skel(q),phrase=q.includes(' '),out=[];
+  for(let k=0;k<L.length;k++){
+    const[w,f,base]=L[k];
+    if(w.length<q.length-max||ones(qm&~M[k])>max||w===q||(!phrase&&w.includes(' ')))continue;
+    const d=edits(q,w,max);if(!d)continue;
+    const full=d[0]<=max&&ones(M[k]&~qm)<=max?d[0]:99;
+    const sounds=w.length<=q.length+3&&w[0]===q[0]||(q[0]==='k'&&w[0]==='c')?skel(w)===qs:false;
+    const extra=w.length-q.length;
+    let pre=q.length>=4&&d[1]<=(q.length<=6?1:2)&&extra>0?d[1]+.9+extra*.06:99;
+    if(q.length>=5&&extra>0&&d[1]<=2&&snd(w).startsWith(snd(q)))pre=Math.min(pre,.8+extra*.06);
+    let score=Math.min(full,pre);
+    const same=w[0]===q[0]||q[0]==='k'?snd(w)===snd(q):false;
+    if(sounds)score=Math.min(score,d[0]<99?d[0]:2)-.45;
+    if(same)score=Math.min(score,.2);
+    if(score>=99)continue;
+    score+=(w[0]===q[0]?0:.45)-Math.min(Math.log10(1+ +f),3)*.3;
+    out.push({w:base||w,score,sure:same||!!sounds||(+f>0&&!odd(q,w)&&(full<=(q.length<=8?1:2)||pre<2))});
+  }
+  out.sort((a,b)=>a.score-b.score);
+  const seen=new Set([q]);return out.filter(x=>x.score<=out[0].score+1.6&&!seen.has(x.w)&&seen.add(x.w)).slice(0,limit);
+}
+/* untuk kata yang benar tetapi mungkin salah maksud (quite / quiet) */
+async function alike(q){
+  if(q.length<4||q.includes(' '))return[];
+  const{L,M}=await vocab(),qm=mask(q),out=[];
+  for(let k=0;k<L.length;k++){
+    const[w,f,base]=L[k];
+    if(base||+f<30||Math.abs(w.length-q.length)>1||w===q||w.includes(' ')||w[0]!==q[0]||ones(qm&~M[k])>1||ones(M[k]&~qm)>1)continue;
+    const d=edits(q,w,1);if(d&&d[0]===1&&w!==q+'s'&&q!==w+'s')out.push([+f,w]);
+  }
+  return out.sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1]);
+}
+const norm=s=>s.normalize('NFC').toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}.']+$/gu,'').replace(/(?<!\..)\.$/,'').replace(/'s$/,'').trim();
+/* "naïve" juga dicari sebagai "naive" */
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ß/g,'ss');
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,3500)}
+
+/* arti cepat: arti pertama, dilengkapi arti berikutnya bila kurang */
+function quickOf(e){const s=e[2],out=[];const add=(l,n)=>{for(const x of l.slice(0,n))if(!out.includes(x)&&out.length<4)out.push(x)};add(s[0][5],3);if(out.length<3&&s[1])add(s[1][5],2);for(const p of['n','v','adj','adv'])if(p!==s[0][0]){const f=s.find(x=>x[0]===p&&x[5].length);if(f)add(f[5],1)}return out}
+
+/* ---------- tampilan hasil ---------- */
+let seq=0;
+const kb=w=>el('a',{class:'kb',href:KB+encodeURIComponent(w),target:'_blank',rel:'noopener',title:'Buka '+w+' di KBBI'},w);
+const chip=w=>el('button',{class:'chip',type:'button',on:()=>lookup(w)},w);
+function star(word,arti,def,src){const b=el('button',{class:'star',type:'button','data-w':word,'aria-label':'Favoritkan '+word},'☆');b.onclick=()=>toggle({w:word,arti,def,src});paint(b);return b}
+function paint(b){const on=favs.has(b.dataset.w);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',on)}
+function senseEl(s){const[pos,def,ex,syn,ant,ids,idd]=s;return el('div',{class:'sense'},
+  el('p',{},el('span',{class:'pos '+pos},pos),def),
+  idd?el('p',{class:'sub'},el('b',{},'Definisi Indonesia: '),idd):null,
+  ex?el('p',{class:'sub ex'},'“'+ex+'”'):null,
+  ids.length?el('p',{class:'sub'},'Padanan: ',ids.map((w,i)=>[i?', ':'',el('a',{href:KB+encodeURIComponent(w),target:'_blank',rel:'noopener'},w)])):null,
+  syn.length?el('p',{class:'sub'},'Sinonim: ',syn.map(w=>el('button',{class:'link',type:'button',on:()=>lookup(w)},w))):null,
+  ant.length?el('p',{class:'sub'},'Lawan kata: ',ant.map(w=>el('button',{class:'link',type:'button',on:()=>lookup(w)},w))):null)}
+function entryEls(e){const[w,,s]=e,q=quickOf(e);
+  const head=el('div',{class:'card quick'},
+    el('div',{class:'head'},el('h1',{},w),el('div',{class:'acts'},Baca.sayBtn(w),star(w,q.join(', '),s[0][1],'kamus'))),
+    q.length?[el('div',{class:'lab'},'Arti cepat (ketuk untuk cek KBBI)'),el('div',{class:'words'},q.map(kb))]:el('p',{class:'lab'},'Belum ada padanan Indonesia. Definisi Inggrisnya:'),
+    el('p',{class:'sub'},s[0][1]));
+  const syn=[...new Set(s.slice(0,4).flatMap(x=>x[3]))].slice(0,10);
+  const list=el('div',{class:'card'},el('div',{class:'lab'},'Definisi'),s.slice(0,3).map(senseEl));
+  if(s.length>3){const more=el('button',{type:'button'},'Tampilkan '+(s.length-3)+' arti lagi');more.onclick=()=>{more.replaceWith(...s.slice(3).map(senseEl))};list.append(more)}
+  return[head,syn.length?el('div',{class:'card'},el('div',{class:'lab'},'Sinonim'),el('div',{class:'words'},syn.map(chip))):null,list]}
+
+/* ---------- cari ---------- */
+const LANG={Prancis:'fr',Jerman:'de',Latin:'la'};
+/* bahasa lain: yang kata dasarnya cocok persis didahulukan */
+const rank=(g,pick,w)=>g.lang===pick?10:w!==fold(w)&&g.hits.every(h=>!h.form&&h.word.toLowerCase()!==w)?.5:g.hits.some(h=>!h.form&&(h.lang!=='la'||h.lemma))?2:g.lang==='la'?0:1;
+async function lookup(raw,opt={}){
+  const tag=String(raw).match(/^(.*) · (Prancis|Jerman|Latin)$/);
+  if(tag){raw=tag[1];opt={...opt,lang:LANG[tag[2]]}}
+  const w=norm(raw);if(!w)return;
+  if(w.split(' ').length>4)return Baca.show(raw);
+  const my=++seq;tab(1);$('q').value=w;$('clr').hidden=false;$('sug').hidden=true;$('start').hidden=true;$('q').blur();scrollTo(0,0);
+  $('out').replaceChildren(el('p',{class:'note'},'Mencari…'));
+  try{
+    const plain=fold(w),otherP=Bahasa.search(w),direct=await find(w);
+    const e=direct||(plain!==w?await find(plain):null),b=await bases(plain),other=await otherP;if(my!==seq)return;
+    other.sort((x,y)=>rank(y,opt.lang,w)-rank(x,opt.lang,w));
+    const mine=favs.get(w),phrase=w.includes(' ');
+    /* dibuka dari saran atau favorit bahasa lain: bahasa itu yang ditampilkan dulu */
+    const foreign=opt.lang&&opt.lang!=='en'&&other.some(g=>g.lang===opt.lang);
+    let main=foreign?null:e||b[0],fix=[];
+    const fw=foreign?null:Baca.func(w);
+    if(!main&&!mine&&!fw){
+      /* untuk frasa, jangan menebak frasa yang jumlah katanya berbeda */
+      fix=(await guess(plain).catch(()=>[])).filter(x=>!phrase||x.w.split(' ').length===w.split(' ').length);
+      if(fix[0]?.sure&&plain===w&&!other.strong&&!foreign)main=await find(fix[0].w);if(my!==seq)return}
+    if(!main&&!mine&&phrase&&!other.length)return Baca.show(raw);
+    const own=[mine,main&&favs.get(main[0])].find(x=>x?.src==='sendiri');
+    const out=[],similar=el('div',{});
+    if(opt.back)out.push(Baca.back());
+    if(own)out.push(Baca.ownCard(own));
+    if(fw)out.push(Baca.funcCard(w,fw));
+    if(main){
+      if(fix.length)out.push(el('div',{class:'card typo'},
+        el('p',{},'“'+w+'” tidak ada di kamus. Menampilkan ',el('b',{},main[0]),'.'),
+        fix.length>1?[el('div',{class:'lab'},'Bukan itu? Mungkin maksudmu:'),el('div',{class:'words'},fix.slice(1).map(x=>chip(x.w)))]:null));
+      else if(!direct&&e)out.push(el('p',{class:'note'},'Dicari tanpa tanda aksen. Kalau ini kata bahasa lain, artinya bisa beda.'));
+      else if(!e)out.push(el('p',{class:'note'},'“'+w+'” → bentuk dasar “'+main[0]+'”'));
+      if(fw&&!Baca.dual(w)){
+        const more=el('button',{type:'button',class:'wide'},'Lihat arti lain di kamus');
+        more.onclick=()=>more.replaceWith(...entryEls(main).filter(Boolean));out.push(more);
+      }else out.push(...entryEls(main));
+      /* salah ketik yang dikoreksi: bahasa lain ditaruh paling atas; selain itu di bawah arti cepat */
+      if(other.length){const i=out.findIndex(x=>x?.classList?.contains('quick'));out.splice(fix.length?0:i<0?out.length:i+1,0,Bahasa.rowsFor(other))}
+      const others=b.filter(x=>x!==main);
+      if(others.length)out.push(el('p',{class:'note'},'Lihat juga bentuk dasar: ',others.map(x=>chip(x[0]))));
+      if(!own)out.push(Baca.addBtn(main[0],quickOf(main).join(', '),'＋ Tambah catatanmu','wide'));
+      out.push(similar);remember(main[0]);
+    }else if(other.length){
+      if(!foreign&&!fw)out.push(el('p',{class:'note'},'“'+w+'” tidak ada di kamus Inggris.'));
+      out.push(Bahasa.group(other[0]));
+      if(other.length>1)out.push(Bahasa.rowsFor(other.slice(1)));
+      if(foreign&&(e||b[0]))out.push(el('button',{type:'button',class:'wide',on:()=>lookup(w,{lang:'en'})},'Lihat arti Inggrisnya'));
+      if(fix.length)out.push(el('div',{class:'card typo'},el('div',{class:'lab'},'Atau maksudmu kata Inggris:'),el('div',{class:'words'},fix.map(x=>chip(x.w)))));
+      if(!own)out.push(Baca.addBtn(w,Bahasa.short(other[0].hits[0]),'＋ Tambah catatanmu','wide'));
+      remember(w);
+    }else if(!own&&!fw){
+      const parts=await Bahasa.compound(w).catch(()=>null);if(my!==seq)return;
+      if(parts)out.push(Bahasa.compoundCard(w,parts));
+      out.push(el('div',{class:'card'},el('p',{},el('b',{},'“'+w+'” tidak ada di kamus.'),' Tulis sendiri artinya, atau buka Wiktionary saat online.')),
+        Baca.addBtn(w,'','＋ Tambah artinya sendiri','wide'));
+      if(fix.length)out.push(el('div',{class:'card typo'},el('div',{class:'lab'},'Mungkin maksudmu:'),el('div',{class:'words'},fix.map(x=>chip(x.w)))));
+      out.push(el('p',{class:'note'},el('a',{href:'https://en.wiktionary.org/wiki/'+encodeURIComponent(w),target:'_blank',rel:'noopener'},'Cek di Wiktionary ↗')));
+    }
+    $('out').replaceChildren(...out.flat().filter(Boolean));
+    if(opt.edit)$('out').querySelector('.addown')?.click();
+    if(main&&!fix.length)alike(w).then(l=>{if(my===seq&&l.length)similar.replaceChildren(el('p',{class:'note'},'Ejaan mirip: '),el('div',{class:'words'},l.map(chip)))}).catch(()=>{});
+  }catch{if(my===seq)$('out').replaceChildren(el('p',{class:'note'},'Data kamus gagal dimuat. Cek internet, lalu tekan Cari lagi.'))}
+}
+let timer;
+$('q').addEventListener('input',()=>{
+  const v=$('q').value;$('clr').hidden=!v;clearTimeout(timer);
+  timer=setTimeout(async()=>{
+    const p=norm(v),my=++seq;
+    if(p.length<2){$('sug').hidden=true;return}
+    try{const all=await prefix(p);if(my!==seq||document.activeElement!==$('q'))return;
+      const mine=[...favs.values()].filter(f=>f.src==='sendiri'&&f.w.startsWith(p)).slice(0,3),l=all.filter(e=>!mine.some(f=>f.w===e[0]));
+      $('sug').replaceChildren(...mine.map(f=>el('button',{type:'button',on:()=>lookup(f.w)},el('span',{},f.w),el('small',{},'catatanmu: '+f.arti))),
+        ...l.map(e=>el('button',{type:'button',on:()=>lookup(e[0])},el('span',{},e[0]),el('small',{},quickOf(e).slice(0,2).join(', ')))));
+      $('sug').hidden=!(l.length+mine.length);
+      if(p.length>=3){
+        /* bila saran Inggris sudah banyak, bahasa lain hanya muncul kalau cocok persis */
+        const same=x=>!!x.typed||fold(x.word).toLowerCase()===fold(p);
+        const f=(await Bahasa.suggest(p)).filter(x=>!mine.some(m=>m.w===x.word)&&(l.length<5||same(x)));
+        if(my!==seq||document.activeElement!==$('q'))return;
+        const btn=x=>el('button',{type:'button',on:()=>lookup(x.typed||x.word,{lang:x.lang})},el('span',{},x.typed||x.word),el('small',{},Bahasa.NAME[x.lang]+': '+(x.typed&&x.typed!==x.word?x.word+', ':'')+Bahasa.short(x)));
+        if(l.some(e=>e[0]===p))$('sug').append(...f.map(btn));
+        else{$('sug').prepend(...f.filter(same).map(btn));$('sug').append(...f.filter(x=>!same(x)).map(btn))}
+        $('sug').hidden=!$('sug').childElementCount;
+      }
+      if(l.length<3&&p.length>=4){
+        const g=(await guess(p,5)).filter(x=>!l.some(e=>e[0]===x.w));
+        if(my!==seq||document.activeElement!==$('q'))return;
+        $('sug').append(...g.map(x=>el('button',{type:'button',on:()=>lookup(x.w)},el('span',{},x.w),el('small',{},'mungkin maksudmu'))));
+        $('sug').hidden=!$('sug').childElementCount;
+      }
+    }catch{}
+  },90);
+});
+$('q').addEventListener('focus',()=>{const v=$('q').value;if(v)setTimeout(()=>{if($('q').value===v)$('q').select()},0)});
+$('form').addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);lookup($('q').value)});
+$('clr').onclick=()=>{seq++;Baca.close();$('q').value='';$('clr').hidden=true;$('sug').hidden=true;$('out').replaceChildren();$('start').hidden=false;$('q').focus()};
+
+/* ---------- riwayat ---------- */
+let hist=store.get('katakilat.hist',[]);
+function remember(w){hist=[w,...hist.filter(x=>x!==w)].slice(0,12);store.set('katakilat.hist',hist);drawHist()}
+function drawHist(){$('hist').replaceChildren(...(hist.length?[el('div',{class:'lab'},'Terakhir dicari'),el('div',{class:'words'},hist.map(chip))]:[]))}
+
+/* ---------- favorit ---------- */
+const favs=new Map(store.get('katakilat.fav',[]).map(f=>[f.w,f]));
+function saveLocal(){store.set('katakilat.fav',[...favs.values()])}
+function commit(){saveLocal();draw()}
+function put(f){const item={w:f.w.slice(0,500),arti:String(f.arti||'').slice(0,800),def:String(f.def||'').slice(0,800),src:f.src,t:Date.now()};favs.set(f.w,item);commit(f.w,item)}
+function toggle(f){
+  const old=favs.get(f.w);
+  if(!old)return put(f);
+  /* catatan buatan sendiri tidak bisa hilang hanya dengan satu ketukan */
+  if(old.src==='sendiri'&&toggle.ask!==f.w){toggle.ask=f.w;setTimeout(()=>toggle.ask=null,3500);return toast('Ini catatan buatanmu. Ketuk sekali lagi untuk menghapus.')}
+  toggle.ask=null;favs.delete(f.w);commit(f.w,null)}
+function draw(){
+  $('n').textContent=favs.size||'';
+  document.querySelectorAll('.star').forEach(paint);
+  $('favstat').textContent='Tersimpan di HP ini saja. Cadangkan sesekali supaya tidak hilang.';
+  const f=$('ff').value.toLowerCase();
+  const l=[...favs.values()].sort((a,b)=>b.t-a.t).filter(x=>(x.w+' '+x.arti).toLowerCase().includes(f));
+  $('favlist').replaceChildren(...(l.length?l.map(x=>el('div',{class:'fav'},
+    el('button',{class:'open',type:'button',on:()=>lookup(x.w)},el('b',{},x.w),(x.arti||x.def)+(x.src==='sendiri'?' (catatanmu)':'')),
+    el('button',{class:'del',type:'button','aria-label':'Hapus '+x.w,on:()=>toggle(x)},'×'))):[el('p',{class:'note'},favs.size?'Tidak ada yang cocok.':'Belum ada favorit. Ketuk ☆ di hasil pencarian.')]))}
+$('ff').addEventListener('input',draw);
+/* ---------- tab ---------- */
+let cur=1;
+function tab(n){cur=n;if(typeof Baca!=='undefined')Baca.close();$('cari').hidden=n!==1;$('favp').hidden=n!==2;$('latp').hidden=n!==3;document.querySelector('footer').hidden=n===3;$('t3').setAttribute('aria-selected',n===3);$('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2)}
+$('t1').onclick=()=>{if(cur===1){$('q').focus()}else tab(1)};
+$('t2').onclick=()=>{tab(2);draw()};
+drawHist();draw();
+starts().catch(()=>{});exc().catch(()=>{});setTimeout(()=>vocab().catch(()=>{}),800);
+/* ---------- cadangan favorit dan progres ---------- */
+$('exp').onclick=()=>{const latih=store.get('katakilat.latih',null);if(!favs.size&&!latih)return toast('Belum ada yang bisa dicadangkan.');const a=el('a',{download:'katakilat-favorit.json',href:URL.createObjectURL(new Blob([JSON.stringify({v:2,fav:[...favs.values()],latih})],{type:'application/json'}))});document.body.append(a);a.click();a.remove()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async()=>{try{const j=JSON.parse(await $('file').files[0].text()),l=Array.isArray(j)?j:j?.fav;if(!Array.isArray(l))throw 0;window.latihanMuat?.(j.latih);let n=0;for(const x of l)if(x&&typeof x.w==='string'){favs.set(x.w,{w:x.w,arti:String(x.arti||''),def:String(x.def||''),src:String(x.src||'kamus'),t:Number(x.t)||Date.now()});n++}saveLocal();draw();toast(n+' kata dipulihkan.')}catch{toast('Berkas cadangan tidak terbaca.')}$('file').value=''};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(a&&!navigator.onLine){e.preventDefault();toast('KBBI dan Wiktionary butuh internet.')}});
+
+/* ---------- unduh untuk offline ---------- */
+async function prepare(){
+  const box=$('off'),say=(t,ok)=>{box.textContent=t;box.classList.toggle('ok',!!ok)};
+  if(!('serviceWorker' in navigator)||!window.caches)return say('Offline tidak didukung di sini');
+  try{
+    await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    navigator.storage?.persist?.().catch(()=>{});
+    const c=await caches.open(CACHE);
+    const all=[...Array((await starts()).length).keys()].map(i=>'d/'+i+'.json').concat('l/files.json',await Bahasa.files()),total=all.length;
+    const have=new Set((await c.keys()).map(r=>r.url));
+    const todo=all.filter(u=>!have.has(new URL(u,location.href).href));
+    let done=total-todo.length;
+    const work=async()=>{while(todo.length){const u=todo.shift();const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r);say('Mengunduh '+Math.round(++done/total*100)+'%')}};
+    await Promise.all([work(),work(),work(),work()]);
+    say('✓ Siap offline',true);
+  }catch{
+    say('Unduhan belum selesai');box.append(el('button',{type:'button',on:prepare},'Ulangi'));
+  }
+}
+prepare();
+</script>
+<script src="anim.js"></script>
+<script src="bahasa.js"></script>
+<script src="baca.js"></script>
+<script src="latihan.js"></script>
+</body>
+</html>
