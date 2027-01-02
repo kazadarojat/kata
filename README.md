@@ -100,6 +100,7 @@ flowchart LR
 | 🕵️ | **Catatan pencarian** | Kata yang berulang kali dicari tetapi belum disimpan, dan kata yang tidak ada di kamus. |
 | 🌱 | **Akar kata** | Kartu akar Latin dan Yunani, termasuk istilah medis. Hanya untuk kata yang sudah dikurasi, bukan tebakan dari awalan. |
 | 🎓 | **Level CEFR** | Label A1–C2 di kata Inggris (±8.800 kata, perkiraan). Tab Daftar bisa disaring per level. |
+| 🎨 | **Tema** | Permen (bawaan), Mint, Lavender, Persik, Malam pastel, Cerah, atau mengikuti mode HP. Pilihannya tersimpan di perangkat. |
 | 🔊 | **Pengucapan** | Memakai suara bawaan HP. |
 | 💾 | **Cadangan** | Favorit, daftar, dan progres bisa dicadangkan lalu dipulihkan. |
 
